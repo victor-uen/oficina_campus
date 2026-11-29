@@ -98,18 +98,34 @@ Funcionalidade: Gerenciamento de avaliações
 
 
 
-  Cenário: Receber a ficha enviada pelo portal da comunidade
+  Cenário: Receber pelo portal a avaliação de quem participou
+    Dado que Lucas participou da oficina escolhida
     Quando envio a ficha pelo portal da comunidade
     Então a resposta deve ter código 201
     E o estado deve ser "ATIVO"
     E a ficha deve continuar disponível para consulta
 
+  Cenário: Recusar pelo portal a avaliação de quem não participou
+    Quando envio a ficha pelo portal da comunidade
+    Então a resposta deve ter código 409
+    E a mensagem deve começar com "Somente quem participou"
+
+  Cenário: Aceitar uma única avaliação por conta e oficina
+    Dado que Lucas participou da oficina escolhida
+    Quando envio a ficha pelo portal da comunidade
+    Então a resposta deve ter código 201
+    Quando envio a ficha pelo portal da comunidade
+    Então a resposta deve ter código 409
+    E a mensagem deve começar com "Você já avaliou"
+
 
 
   Cenário: Aceitar avaliação somente depois da oficina
     Dado que a oficina escolhida ainda não aconteceu
+    E que Lucas participou da oficina escolhida
     Quando envio a ficha pelo portal da comunidade
     Então a resposta deve ter código 409
     Dado que a oficina escolhida já aconteceu
+    E que Lucas participou da oficina escolhida
     Quando envio a ficha pelo portal da comunidade
     Então a resposta deve ter código 201

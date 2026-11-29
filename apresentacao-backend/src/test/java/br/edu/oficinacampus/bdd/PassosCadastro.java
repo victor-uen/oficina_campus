@@ -1,5 +1,6 @@
 package br.edu.oficinacampus.bdd;
 import br.edu.oficinacampus.CampusApplication;
+import br.edu.oficinacampus.PerfisDeTeste;
 import br.edu.oficinacampus.apresentacao.metadados.CatalogoFormularios;
 import br.edu.oficinacampus.apresentacao.metadados.Formulario;
 import io.cucumber.java.pt.*;
@@ -11,10 +12,13 @@ import org.springframework.http.*;
 import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 @CucumberContextConfiguration
-@SpringBootTest(classes=CampusApplication.class,webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT,properties={"spring.datasource.url=jdbc:h2:mem:bdd;DB_CLOSE_DELAY=-1","spring.jpa.hibernate.ddl-auto=create-drop","campus.agora=2026-10-20T12:00"})
+@SpringBootTest(classes=CampusApplication.class,webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT,properties={"spring.datasource.url=jdbc:h2:mem:bdd;DB_CLOSE_DELAY=-1","spring.jpa.hibernate.ddl-auto=create-drop","campus.agora=2026-10-20T12:00","campus.acesso.contas-de-exemplo=true"})
 public class PassosCadastro {
  @Autowired TestRestTemplate http;
  @Autowired CatalogoFormularios catalogo;
+ /** Login por perfil em cada requisição; ver {@link PerfisDeTeste}. */
+ PerfisDeTeste perfis;
+ @io.cucumber.java.Before public void entrar(){perfis=PerfisDeTeste.aplicar(http);}
  private Formulario modulo;
  private Map<String,Object> dados,registro,antes;
  private ResponseEntity<Map> resposta;
@@ -42,9 +46,15 @@ public class PassosCadastro {
  }
  private void arquivarOficina(String id){arquivar("oficinas",id);}
  @Dado("o cadastro de {string} com dados válidos")
- public void preparar(String nome){modulo=catalogo.obter(nome);dados=resolver(modulo.seeds().get(0));registro=null;antes=null;}
+ public void preparar(String nome){modulo=catalogo.obter(nome);dados=resolver(modulo.seeds().get(0));registro=null;antes=null;
+  // Contas de acesso não repetem o e-mail: cada cenário usa um novo.
+  if(nome.equals("usuarios"))dados.put("email","conta."+UUID.randomUUID()+"@example.com");}
  private String url(){return "/api/registros/"+modulo.id();}
- private void guardar(){if(resposta.getStatusCode().is2xxSuccessful())registro=new LinkedHashMap<>(resposta.getBody());}
+ private void guardar(){
+  if(resposta.getStatusCode().is2xxSuccessful())registro=new LinkedHashMap<>(resposta.getBody());
+  // Contas de acesso: a senha provisória vem no cabeçalho ao criar e ao redefinir.
+  String senha=resposta.getHeaders().getFirst("Senha-Provisoria");if(senha!=null){senhaAnterior=senhaProvisoria;senhaProvisoria=senha;}
+ }
  @Quando("crio a ficha") public void criar(){resposta=http.postForEntity(url(),Map.of("dados",dados),Map.class);guardar();}
  @Quando("envio a ficha pelo portal da comunidade") public void enviarPeloPortal(){assertTrue(modulo.community(),modulo.id()+" não recebe fichas pelo portal");resposta=http.postForEntity("/api/public/"+modulo.id(),Map.of("dados",dados),Map.class);guardar();}
  @Entao("a resposta deve ter código {int}") public void codigo(int status){assertEquals(status,resposta.getStatusCode().value(),String.valueOf(resposta.getBody()));}
@@ -109,4 +119,87 @@ public class PassosCadastro {
  @Entao("a situação deve ser {string}") public void situacao(String esperada){assertEquals(esperada,dadosDe(registro).get("situacao"));}
  @Entao("a oficina deve ter {int} participantes") public void participantes(int n){List<Map> itens=(List<Map>)http.getForObject("/api/registros/participantes?oficina={o}",Map.class,dadosDe(registro).get("oficina")).get("items");assertEquals(n,itens.size());}
  @Entao("as vagas ocupadas da oficina devem ser {int}") public void vagas(int n){Object v=http.getForObject("/api/public/vagas",Map.class).get(dadosDe(registro).get("oficina"));assertEquals(n,v==null?0:((Number)v).intValue());}
+ // Login e contas: envios do portal com a conta de Lucas e respostas da organização
+ @Dado("que Lucas participou da oficina escolhida") public void lucasParticipou(){
+  var p=new LinkedHashMap<String,Object>(resolver(catalogo.obter("participantes").seeds().get(0)));
+  p.put("nome","Lucas Costa");p.put("email","lucas@example.com");p.put("oficina",dados.get("oficina"));
+  assertEquals(201,http.postForEntity("/api/registros/participantes",Map.of("dados",p),Map.class).getStatusCode().value());
+ }
+ @Quando("envio como Lucas a manifestação com outro nome e outro e-mail") public void interesseComoLucas(){
+  dados.put("nome","Outra Pessoa");dados.put("email","outra.pessoa@example.com");
+  resposta=http.exchange("/api/public/"+modulo.id(),HttpMethod.POST,PerfisDeTeste.como("lucas",Map.of("dados",dados)),Map.class);guardar();
+ }
+ @Entao("os contatos da ficha devem ser os da conta de Lucas") public void contatosDeLucas(){
+  Map d=dadosDe(registro);
+  assertEquals(List.of("Lucas Costa","lucas@example.com","(81) 98888-0001","Estudante de Sistemas"),List.of(d.get("nome"),d.get("email"),d.get("telefone"),d.get("profissao")));
+ }
+ @Quando("envio a ficha pelo portal sem entrar") public void enviarSemEntrar(){
+  resposta=http.exchange("/api/public/"+modulo.id(),HttpMethod.POST,PerfisDeTeste.como("anonimo",Map.of("dados",dados)),Map.class);guardar();
+ }
+ private ResponseEntity<Map> responder(String perfil,String situacao,String texto){
+  var d=new LinkedHashMap<String,Object>(dadosDe(registro));d.put("situacao",situacao);d.put("resposta",texto);
+  return http.exchange(url()+"/"+registro.get("id")+"/responder",HttpMethod.POST,PerfisDeTeste.como(perfil,Map.of("dados",d,"versao",registro.get("versao"))),Map.class);
+ }
+ @Quando("respondo com a situação {string} e a resposta {string}") public void responderComo(String situacao,String texto){resposta=responder("marina",situacao,texto);guardar();}
+ @Quando("Beatriz tenta responder com a situação {string}") public void beatrizResponde(String situacao){resposta=responder("beatriz",situacao,"Resposta da professora.");}
+ @Entao("a resposta da ficha deve ser {string}") public void textoDaResposta(String esperado){assertEquals(esperado,dadosDe(registro).get("resposta"));}
+ @Entao("Beatriz consegue consultar a ficha") public void beatrizConsulta(){
+  assertEquals(200,http.exchange(url()+"/"+registro.get("id"),HttpMethod.GET,new HttpEntity<>(PerfisDeTeste.como("beatriz")),Map.class).getStatusCode().value());
+ }
+ @Entao("Lucas deve ver a resposta em Minhas inscrições") public void minhasInscricoes(){
+  Map minhas=http.exchange("/api/public/minhas",HttpMethod.GET,new HttpEntity<>(PerfisDeTeste.como("lucas")),Map.class).getBody();
+  List<Map> itens=(List<Map>)minhas.get(modulo.id());
+  Map meu=itens.stream().filter(r->r.get("id").equals(registro.get("id"))).findFirst().orElseThrow(()->new AssertionError("ficha fora de Minhas inscrições"));
+  assertEquals(dadosDe(registro).get("resposta"),dadosDe(meu).get("resposta"));
+ }
+ // Contas de acesso e login
+ private String senhaProvisoria,senhaAnterior;
+ private String emailDaConta(){return (String)dados.get("email");}
+ @Entao("a resposta deve trazer uma senha provisória") public void senhaProvisoria(){
+  String senha=resposta.getHeaders().getFirst("Senha-Provisoria");
+  assertNotNull(senha,"sem senha provisória");assertEquals(10,senha.length());
+  assertFalse(String.valueOf(resposta.getBody()).contains(senha),"a senha não aparece no corpo");
+ }
+ @Entao("a resposta deve trazer uma nova senha provisória") public void novaSenhaProvisoria(){senhaProvisoria();assertNotNull(senhaAnterior);assertNotEquals(senhaAnterior,senhaProvisoria);}
+ private void guardarSenhaDaCriacao(){}
+ @Quando("recarrego a ficha") public void recarregar(){registro=new LinkedHashMap<>(http.getForObject(url()+"/"+registro.get("id"),Map.class));}
+ @Quando("entro com o e-mail da conta e a senha provisória") public void entrarProvisoria(){guardarSenhaDaCriacao();resposta=perfis.entrar("conta",emailDaConta(),senhaProvisoria);}
+ @Quando("entro com o e-mail da conta e a senha anterior") public void entrarAnterior(){resposta=perfis.entrar("conta",emailDaConta(),senhaAnterior);}
+ @Quando("entro com o e-mail da conta e a senha {string}") public void entrarCom(String senha){guardarSenhaDaCriacao();resposta=perfis.entrar("conta",emailDaConta(),senha);}
+ @Entao("a sessão deve ser do perfil {string}") public void perfilDaSessao(String perfil){assertEquals(perfil,resposta.getBody().get("perfil"));assertEquals(true,resposta.getBody().get("autenticado"));}
+ @Entao("a sessão deve exigir a troca de senha") public void exigeTroca(){assertEquals(true,resposta.getBody().get("trocarSenha"));}
+ private String caminho(String alvo){return alvo.startsWith("/")?alvo:"/api/registros/"+alvo;}
+ @Quando("como a conta, consulto {string}") public void contaConsulta(String alvo){consultarComo("conta",alvo);}
+ @Quando("como a conta, troco a senha para {string}") public void trocarSenha(String nova){
+  resposta=http.exchange("/api/acesso/senha",HttpMethod.POST,PerfisDeTeste.como("conta",Map.of("atual",senhaProvisoria,"nova",nova)),Map.class);
+ }
+ @Quando("Marina tenta desativar a própria conta") public void marinaSeDesativa(){
+  String id=(String)http.exchange("/api/acesso/sessao",HttpMethod.GET,new HttpEntity<>(PerfisDeTeste.como("marina")),Map.class).getBody().get("id");
+  Map conta=http.getForObject("/api/registros/usuarios/"+id,Map.class);
+  resposta=http.postForEntity("/api/registros/usuarios/"+id+"/arquivar",Map.of("versao",conta.get("versao")),Map.class);
+ }
+ private Map<String,Object> contaComunidade(String nome,String email,String senha){
+  var c=new LinkedHashMap<String,Object>();c.put("nome",nome);c.put("email",email);c.put("telefone","(81) 97777-0000");c.put("profissao","Estudante");c.put("senha",senha);return c;
+ }
+ @Quando("crio a conta da comunidade de {string} com a senha {string}") public void criarContaComunidade(String nome,String senha){
+  String email=java.text.Normalizer.normalize(nome,java.text.Normalizer.Form.NFD).replaceAll("\\p{M}","").toLowerCase().replace(' ','.')+"."+UUID.randomUUID().toString().substring(0,8)+"@example.com";
+  resposta=perfis.cadastrar("nova conta",contaComunidade(nome,email,senha));
+ }
+ @Quando("crio a conta da comunidade com o e-mail {string}") public void criarContaComEmail(String email){resposta=perfis.cadastrar("repetida",contaComunidade("Pessoa Repetida",email,"campus2026"));}
+ private void consultarComo(String perfil,String alvo){resposta=http.exchange(caminho(alvo),HttpMethod.GET,new HttpEntity<>(PerfisDeTeste.como(perfil)),Map.class);}
+ @Quando("sem entrar, consulto {string}") public void semEntrarConsulto(String alvo){
+  var r=http.exchange(caminho(alvo),HttpMethod.GET,new HttpEntity<>(PerfisDeTeste.como("anonimo")),Object.class);
+  resposta=new ResponseEntity<>(r.getBody() instanceof Map m?m:Map.of(),r.getStatusCode());
+ }
+ @Quando("como {string}, consulto {string}") public void comoConsulto(String perfil,String alvo){consultarComo(perfil,alvo);}
+ private void cadastrarComo(String perfil,String alvo,boolean semCsrf){
+  var h=PerfisDeTeste.como(perfil);if(semCsrf)h.set(PerfisDeTeste.SEM_CSRF,"1");
+  resposta=http.exchange(caminho(alvo),HttpMethod.POST,new HttpEntity<>(Map.of("dados",resolver(catalogo.obter(alvo).seeds().get(0))),h),Map.class);
+ }
+ @Quando("como {string}, cadastro uma ficha de {string}") public void comoCadastro(String perfil,String alvo){cadastrarComo(perfil,alvo,false);}
+ @Quando("como {string}, cadastro uma ficha de {string} sem o token CSRF") public void comoCadastroSemCsrf(String perfil,String alvo){cadastrarComo(perfil,alvo,true);}
+ @Quando("como {string}, envio uma sugestão pelo portal") public void comoSugiro(String perfil){
+  resposta=http.exchange("/api/public/sugestoes",HttpMethod.POST,PerfisDeTeste.como(perfil,Map.of("dados",resolver(catalogo.obter("sugestoes").seeds().get(0)))),Map.class);
+ }
+ @Quando("como {string}, saio") public void comoSaio(String perfil){resposta=http.exchange("/api/acesso/sair",HttpMethod.POST,new HttpEntity<>(PerfisDeTeste.como(perfil)),Map.class);}
 }

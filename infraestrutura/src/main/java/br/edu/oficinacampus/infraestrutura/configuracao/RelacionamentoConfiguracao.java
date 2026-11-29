@@ -13,7 +13,7 @@ import org.springframework.context.annotation.*;
 public class RelacionamentoConfiguracao {
     @Bean public FichaParticipanteServico participantesServico(FichaParticipanteRepositorio repositorio, Eventos eventos, OficinaRepositorio oficinas) { return new FichaParticipanteServico(repositorio, eventos, oficinas); }
     @Bean public ManifestacaoInteresseServico interessesServico(ManifestacaoInteresseRepositorio repositorio, Eventos eventos, OficinaRepositorio oficinas, FichaParticipanteServico participantes, Clock relogio) { return new ManifestacaoInteresseServico(repositorio, eventos, oficinas, participantes, relogio); }
-    @Bean public AvaliacaoExperienciaServico avaliacoesServico(AvaliacaoExperienciaRepositorio repositorio, Eventos eventos, OficinaRepositorio oficinas, Clock relogio) { return new AvaliacaoExperienciaServico(repositorio, eventos, oficinas, relogio); }
+    @Bean public AvaliacaoExperienciaServico avaliacoesServico(AvaliacaoExperienciaRepositorio repositorio, Eventos eventos, OficinaRepositorio oficinas, FichaParticipanteServico participantes, Clock relogio) { return new AvaliacaoExperienciaServico(repositorio, eventos, oficinas, participantes, relogio); }
     @Bean public SolicitacaoAtendimentoServico atendimentosServico(SolicitacaoAtendimentoRepositorio repositorio, Eventos eventos) { return new SolicitacaoAtendimentoServico(repositorio, eventos); }
     @Bean public RegraOficina limiteDeParticipantes(FichaParticipanteRepositorio participantes) { return new LimiteParticipantes(participantes); }
 }

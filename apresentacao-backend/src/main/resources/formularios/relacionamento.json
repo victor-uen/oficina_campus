@@ -316,7 +316,7 @@
     "singular": "atendimento",
     "owner": 2,
     "group": "Atividades internas",
-    "summary": "Dúvidas e problemas enviados pela comunidade, para consulta da organização.",
+    "summary": "Dúvidas e problemas enviados pelo portal, respondidos pela organização.",
     "fields": [
       {
         "key": "assunto",
@@ -351,16 +351,44 @@
           "Outro"
         ],
         "hint": ""
+      },
+      {
+        "key": "situacao",
+        "label": "Situação",
+        "kind": "select",
+        "min": 0,
+        "max": 100,
+        "required": false,
+        "options": [
+          "Aberto",
+          "Respondido",
+          "Encerrado"
+        ],
+        "hint": "Definida pela organização ao responder.",
+        "readonly": true
+      },
+      {
+        "key": "resposta",
+        "label": "Resposta",
+        "kind": "textarea",
+        "min": 0,
+        "max": 1000,
+        "required": false,
+        "options": [],
+        "hint": "Escrita pela organização; Lucas lê em Minhas inscrições.",
+        "readonly": true
       }
     ],
     "seeds": [
       {
         "assunto": "Como enviar uma sugestão?",
         "descricao": "Gostaria de sugerir um tema para uma próxima oficina.",
-        "categoria": "Dúvida"
+        "categoria": "Dúvida",
+        "situacao": "Aberto",
+        "resposta": ""
       }
     ],
-    "story": "Como organizadora, quero consultar as dúvidas e os problemas enviados pela comunidade para acompanhar o que precisa de atenção.",
+    "story": "Como organizadora, quero responder às dúvidas enviadas pelo portal e acompanhar a situação de cada atendimento.",
     "activity": "Aprender e manter",
     "policy": "padrao",
     "persona": "Beatriz",
@@ -373,11 +401,13 @@
     "tab": null,
     "create": false,
     "edit": false,
-    "actions": [],
+    "actions": [
+      "responder"
+    ],
     "menu": [
       "organizacao",
       "apoio"
     ],
-    "archive": false
+    "archive": true
   }
 ]

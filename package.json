@@ -1,0 +1,14 @@
+{
+  "name": "oficina-campus-requisitos",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Testes de interface do projeto acadêmico Oficina Campus",
+  "scripts": {
+    "test": "node --test scripts/test-ui.cjs && node scripts/test-dom.cjs",
+    "test:e2e": "node scripts/test-e2e.cjs"
+  },
+  "devDependencies": {
+    "jsdom": "26.1.0",
+    "playwright": "1.62.1"
+  }
+}

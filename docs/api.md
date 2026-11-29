@@ -1,6 +1,27 @@
 # API local
 
-Base: `http://127.0.0.1:8080/api`. JSON em UTF-8. O servidor padrão é local, sem autenticação. A interface web é servida pelo mesmo processo.
+Base: `http://127.0.0.1:8080/api`. JSON em UTF-8. A interface web é servida pelo mesmo processo.
+
+## Login e permissões
+
+O login usa o Spring Security com sessão (cookie `JSESSIONID`). Toda requisição que altera algo (`POST`, `PUT`) precisa do token CSRF: o servidor envia o cookie `XSRF-TOKEN` e o cliente devolve o mesmo valor no cabeçalho `X-XSRF-TOKEN`. A interface faz isso sozinha.
+
+| Método e caminho | Resultado |
+|---|---|
+| `GET /acesso/sessao` | Quem está conectado: `autenticado`, `nome`, `email`, `papel`, `perfil` (`organizacao`, `apoio` ou `comunidade`), `instrutor` e `trocarSenha` |
+| `POST /acesso/entrar` | `{"email": "...", "senha": "..."}`; 200 com a sessão, 401 com senha errada ou conta desativada |
+| `POST /acesso/cadastro` | Lucas cria a conta da comunidade (`nome`, `email`, `telefone`, `profissao`, `senha`) e já entra; 201 |
+| `POST /acesso/senha` | `{"atual": "...", "nova": "..."}`; troca a própria senha |
+| `POST /acesso/sair` | Encerra a sessão; 204 |
+
+| Quem | Pode |
+|---|---|
+| Sem login | `GET /meta`, `GET /public/oficinas`, `/public/vagas`, `/public/conteudo` e `/public/faq` |
+| Comunidade (Lucas) | Os envios do portal (`POST /public/...`) e `GET /public/minhas` |
+| Apoio (Beatriz) | Consultar `/registros` (menos `usuarios`) e alterar as fichas do perfil Apoio dentro das oficinas; não altera oficinas, atendimentos, sugestões nem contas |
+| Organização (Marina) | Todas as rotas de `/registros` e `GET /historico` |
+
+Sem login, as rotas protegidas retornam 401; sem permissão, 403. Uma conta com senha provisória só acessa `/acesso` e as consultas públicas até trocar a senha (403 "Troque a senha provisória..."). Uma conta desativada perde a sessão na próxima requisição.
 
 | Método e caminho | Resultado |
 |---|---|
@@ -13,24 +34,31 @@ Base: `http://127.0.0.1:8080/api`. JSON em UTF-8. O servidor padrão é local, s
 | `POST /registros/{modulo}/{id}/restaurar` | Restaura conforme a política do módulo |
 | `POST /registros/interesses/{id}/aceitar` | Aceita a manifestação e inclui a pessoa como participante da oficina |
 | `POST /registros/interesses/{id}/recusar` | Recusa a manifestação |
+| `POST /registros/atendimentos/{id}/responder` | `{"dados": {..., "situacao": "Respondido", "resposta": "..."}, "versao": 0}`; situação `Respondido` ou `Encerrado` |
+| `POST /registros/sugestoes/{id}/responder` | Igual, com situação `Em análise`, `Aprovada` ou `Não aprovada` |
+| `POST /registros/usuarios` | Cria uma conta de organização ou de apoio; a senha provisória vem no cabeçalho `Senha-Provisoria` (uma única vez) |
+| `POST /registros/usuarios/{id}/redefinir` | Gera nova senha provisória, também no cabeçalho `Senha-Provisoria` |
 | `GET /historico` | Até 100 alterações desta execução, em memória |
 
 Conteúdos (materiais, guias, leituras, comunicados e perguntas frequentes) também aceitam as ações `publicar` e `ocultar`.
 
-Manifestações de interesse não são criadas nem editadas pelas rotas da organização: `POST` e `PUT` em `/registros/interesses` retornam 409. Sugestões e atendimentos são somente consulta para a organização: `POST`, `PUT` e as ações de estado em `/registros/sugestoes` e `/registros/atendimentos` retornam 409.
+Manifestações de interesse não são criadas nem editadas pelas rotas da organização: `POST` e `PUT` em `/registros/interesses` retornam 409. Em `/registros/sugestoes` e `/registros/atendimentos`, a organização não cria nem edita o que Lucas escreveu (`POST` e `PUT` retornam 409): ela responde, arquiva e restaura.
+
+Em `/registros/usuarios`, arquivar desativa a conta e restaurar reativa. A própria conta não pode ser desativada, sempre resta uma conta de organização ativa e contas da comunidade não são criadas por essa rota (400).
 
 ## Portal da comunidade
 
-Rotas usadas pelo perfil de Lucas. Os envios seguem as mesmas validações das rotas da organização.
+Rotas usadas pelo perfil de Lucas. As consultas são abertas; os envios exigem a conta da comunidade e seguem as mesmas validações das rotas da organização.
 
 | Método e caminho | Resultado |
 |---|---|
 | `GET /public/oficinas` | Somente oficinas ativas |
 | `GET /public/vagas` | Vagas ocupadas por oficina (participantes ativos), como `{"id-da-oficina": 3}` |
-| `POST /public/interesses` | Envia uma manifestação de interesse; ela começa pendente. Retorna 201 |
-| `POST /public/avaliacoes` | Avalia uma oficina já realizada; retorna 201 |
-| `POST /public/sugestoes` | Sugere uma oficina; retorna 201 |
-| `POST /public/atendimentos` | Envia uma dúvida ou um problema à organização; retorna 201 |
+| `POST /public/interesses` | Envia uma manifestação de interesse com os contatos da conta; ela começa pendente. Retorna 201; repetida na mesma oficina, 409 |
+| `POST /public/avaliacoes` | Avalia uma oficina realizada de que a conta participou (uma vez por oficina); retorna 201 |
+| `POST /public/sugestoes` | Sugere uma oficina; começa `Recebida`. Retorna 201 |
+| `POST /public/atendimentos` | Envia uma dúvida ou um problema; começa `Aberto`. Retorna 201 |
+| `GET /public/minhas` | Minhas inscrições: `interesses`, `participacoes` (oficinas), `avaliacoes`, `atendimentos` e `sugestoes` da conta, com as respostas da organização |
 | `GET /public/conteudo` | Materiais, guias, leituras e comunicados publicados (visíveis) |
 | `GET /public/faq` | Perguntas frequentes publicadas |
 
@@ -66,16 +94,12 @@ Content-Type: application/json
 
 {
   "dados": {
-    "nome": "Lucas Pereira",
-    "email": "lucas@example.com",
-    "telefone": "(81) 97777-0000",
-    "profissao": "Estudante",
     "oficina": "7f3c2d1e-..."
   }
 }
 ```
 
-A situação começa como `Pendente`. Oficina arquivada, já realizada ou sem vagas retorna 409.
+Nome, e-mail, telefone e profissão vêm da conta conectada, mesmo que o corpo traga outros valores. A situação começa como `Pendente`. Oficina arquivada, já realizada ou sem vagas retorna 409.
 
 ## Exemplo: reservar um equipamento
 
@@ -108,7 +132,8 @@ Exemplo de filtro: `/registros/oficinas?q=logica&estado=ATIVO&offset=0&limite=20
 
 - 400: campos, formato, oficina inexistente, limite acima da capacidade ou paginação inválida.
 - 404: módulo, registro ou ação inexistente.
-- 409: tela somente de consulta, versão antiga, transição incompatível, vínculo novo com oficina arquivada, conflito de agenda, vagas esgotadas, avaliação antes da oficina ou interesse já decidido.
+- 401: sem login (ou sessão encerrada); 403: perfil sem permissão, token CSRF ausente ou senha provisória ainda não trocada.
+- 409: tela somente de consulta, versão antiga, transição incompatível, vínculo novo com oficina arquivada, conflito de agenda, vagas esgotadas, avaliação antes da oficina ou de quem não participou, interesse já decidido ou repetido, e-mail de conta repetido.
 
 Os erros de negócio retornam uma propriedade `mensagem`. Não existe exclusão definitiva pela API. As regras particulares estão em [requisitos.md](requisitos.md) e nos testes Cucumber.
 

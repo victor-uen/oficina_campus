@@ -1,0 +1,367 @@
+[
+  {
+    "id": "tarefas",
+    "title": "Tarefas",
+    "singular": "tarefa",
+    "owner": 5,
+    "group": "Oficina",
+    "summary": "Pequenos passos para organizar boas experiências.",
+    "fields": [
+      {
+        "key": "titulo",
+        "label": "Título",
+        "kind": "text",
+        "min": 3,
+        "max": 100,
+        "required": true,
+        "options": [],
+        "hint": ""
+      },
+      {
+        "key": "instrucoes",
+        "label": "Instruções",
+        "kind": "textarea",
+        "min": 0,
+        "max": 1000,
+        "required": false,
+        "options": [],
+        "hint": ""
+      },
+      {
+        "key": "responsavel",
+        "label": "Responsável declarado",
+        "kind": "text",
+        "min": 0,
+        "max": 100,
+        "required": false,
+        "options": [],
+        "hint": ""
+      },
+      {
+        "key": "situacao",
+        "label": "Situação",
+        "kind": "select",
+        "min": 1,
+        "max": 100,
+        "required": true,
+        "options": [
+          "Pendente",
+          "Em andamento",
+          "Concluída"
+        ],
+        "hint": ""
+      },
+      {
+        "key": "oficina",
+        "label": "Oficina",
+        "kind": "ref",
+        "min": 1,
+        "max": 64,
+        "required": true,
+        "options": [],
+        "hint": "Escolha a oficina a que esta ficha pertence.",
+        "ref": "oficinas",
+        "multiple": false
+      }
+    ],
+    "seeds": [
+      {
+        "titulo": "Revisar os materiais de apresentação",
+        "instrucoes": "Conferir os textos e links antes do encontro.",
+        "responsavel": "Equipe de organização",
+        "situacao": "Em andamento",
+        "oficina": "@oficinas:0"
+      },
+      {
+        "titulo": "Reservar a sala de projeção",
+        "instrucoes": "Confirmar a sala e o projetor com a coordenação.",
+        "responsavel": "Beatriz",
+        "situacao": "Em andamento",
+        "oficina": "@oficinas:2"
+      }
+    ],
+    "story": "Como organizadora, quero manter as tarefas de cada oficina e sua situação manual para acompanhar o trabalho da equipe.",
+    "activity": "Organizar a realização",
+    "policy": "operacao",
+    "persona": "Marina",
+    "profiles": [
+      "organizacao",
+      "apoio"
+    ],
+    "community": false,
+    "communityStory": "",
+    "tab": "Execução",
+    "create": true,
+    "edit": true,
+    "actions": [],
+    "menu": [],
+    "archive": true
+  },
+  {
+    "id": "ocorrencias",
+    "title": "Ocorrências",
+    "singular": "ocorrência",
+    "owner": 5,
+    "group": "Oficina",
+    "summary": "Registre problemas e acompanhe a situação manualmente.",
+    "fields": [
+      {
+        "key": "titulo",
+        "label": "Título",
+        "kind": "text",
+        "min": 3,
+        "max": 100,
+        "required": true,
+        "options": [],
+        "hint": ""
+      },
+      {
+        "key": "descricao",
+        "label": "Descrição",
+        "kind": "textarea",
+        "min": 1,
+        "max": 1000,
+        "required": true,
+        "options": [],
+        "hint": ""
+      },
+      {
+        "key": "local",
+        "label": "Local declarado",
+        "kind": "text",
+        "min": 0,
+        "max": 150,
+        "required": false,
+        "options": [],
+        "hint": ""
+      },
+      {
+        "key": "situacao",
+        "label": "Situação",
+        "kind": "select",
+        "min": 1,
+        "max": 100,
+        "required": true,
+        "options": [
+          "Aberta",
+          "Em atendimento",
+          "Resolvida"
+        ],
+        "hint": ""
+      },
+      {
+        "key": "oficina",
+        "label": "Oficina",
+        "kind": "ref",
+        "min": 1,
+        "max": 64,
+        "required": true,
+        "options": [],
+        "hint": "Escolha a oficina a que esta ficha pertence.",
+        "ref": "oficinas",
+        "multiple": false
+      }
+    ],
+    "seeds": [
+      {
+        "titulo": "Revisar iluminação da sala",
+        "descricao": "Uma das luminárias precisa ser verificada pela equipe.",
+        "local": "Sala Horizonte",
+        "situacao": "Aberta",
+        "oficina": "@oficinas:1"
+      }
+    ],
+    "story": "Como organizadora, quero registrar as ocorrências de cada oficina e sua situação para manter um histórico operacional.",
+    "activity": "Aprender e manter",
+    "policy": "operacao",
+    "persona": "Marina",
+    "profiles": [
+      "organizacao",
+      "apoio"
+    ],
+    "community": false,
+    "communityStory": "",
+    "tab": "Execução",
+    "create": true,
+    "edit": true,
+    "actions": [],
+    "menu": [],
+    "archive": true
+  },
+  {
+    "id": "sugestoes",
+    "title": "Sugestões",
+    "singular": "sugestão",
+    "owner": 5,
+    "group": "Atividades internas",
+    "summary": "Novas propostas começam com uma boa ideia.",
+    "fields": [
+      {
+        "key": "titulo",
+        "label": "Título",
+        "kind": "singleline",
+        "min": 5,
+        "max": 100,
+        "required": true,
+        "options": [],
+        "hint": ""
+      },
+      {
+        "key": "descricao",
+        "label": "Descrição",
+        "kind": "textarea",
+        "min": 10,
+        "max": 500,
+        "required": true,
+        "options": [],
+        "hint": ""
+      },
+      {
+        "key": "justificativa",
+        "label": "Justificativa",
+        "kind": "textarea",
+        "min": 10,
+        "max": 500,
+        "required": true,
+        "options": [],
+        "hint": ""
+      },
+      {
+        "key": "publico",
+        "label": "Público pretendido",
+        "kind": "select",
+        "min": 1,
+        "max": 100,
+        "required": true,
+        "options": [
+          "Iniciantes",
+          "Intermediários",
+          "Público geral"
+        ],
+        "hint": ""
+      },
+      {
+        "key": "situacao",
+        "label": "Situação",
+        "kind": "select",
+        "min": 0,
+        "max": 100,
+        "required": false,
+        "options": [
+          "Recebida",
+          "Em análise",
+          "Aprovada",
+          "Não aprovada"
+        ],
+        "hint": "Definida pela organização ao responder.",
+        "readonly": true
+      },
+      {
+        "key": "resposta",
+        "label": "Resposta",
+        "kind": "textarea",
+        "min": 0,
+        "max": 1000,
+        "required": false,
+        "options": [],
+        "hint": "Escrita pela organização; Lucas lê em Minhas inscrições.",
+        "readonly": true
+      }
+    ],
+    "seeds": [
+      {
+        "titulo": "Introdução ao Arduino",
+        "descricao": "Uma oficina para montar o primeiro circuito com sensores.",
+        "justificativa": "Aproximar a comunidade de projetos físicos de tecnologia.",
+        "publico": "Iniciantes",
+        "situacao": "Recebida",
+        "resposta": ""
+      }
+    ],
+    "story": "Como organizadora, quero responder às sugestões da comunidade, indicando se estão em análise, aprovadas ou não aprovadas.",
+    "activity": "Ouvir a comunidade",
+    "policy": "padrao",
+    "persona": "Beatriz",
+    "profiles": [
+      "organizacao",
+      "apoio"
+    ],
+    "community": true,
+    "communityStory": "Como aluno, quero sugerir pelo portal uma oficina que ainda não existe.",
+    "tab": null,
+    "create": false,
+    "edit": false,
+    "actions": [
+      "responder"
+    ],
+    "menu": [
+      "organizacao",
+      "apoio"
+    ],
+    "archive": true
+  },
+  {
+    "id": "faq",
+    "title": "Perguntas frequentes",
+    "singular": "pergunta frequente",
+    "owner": 5,
+    "group": "Atividades internas",
+    "summary": "Respostas que podem ajudar mais de uma pessoa.",
+    "fields": [
+      {
+        "key": "pergunta",
+        "label": "Pergunta",
+        "kind": "text",
+        "min": 5,
+        "max": 200,
+        "required": true,
+        "options": [],
+        "hint": ""
+      },
+      {
+        "key": "resposta",
+        "label": "Resposta",
+        "kind": "textarea",
+        "min": 5,
+        "max": 2000,
+        "required": true,
+        "options": [],
+        "hint": ""
+      },
+      {
+        "key": "assunto",
+        "label": "Assunto",
+        "kind": "text",
+        "min": 0,
+        "max": 50,
+        "required": false,
+        "options": [],
+        "hint": ""
+      }
+    ],
+    "seeds": [
+      {
+        "pergunta": "Manifestar interesse garante uma vaga?",
+        "resposta": "Não. Manifestar interesse não garante vaga: a organização analisa o pedido e, se aceitar, inclui você como participante.",
+        "assunto": "Interesses"
+      }
+    ],
+    "story": "Como organizadora de conteúdo, quero publicar perguntas frequentes para facilitar o acesso a respostas comuns.",
+    "activity": "Orientar a comunidade",
+    "policy": "conteudo",
+    "persona": "Marina",
+    "profiles": [
+      "organizacao"
+    ],
+    "community": false,
+    "communityStory": "",
+    "tab": null,
+    "create": true,
+    "edit": true,
+    "actions": [],
+    "menu": [
+      "organizacao"
+    ],
+    "archive": true
+  }
+]

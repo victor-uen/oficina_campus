@@ -1,0 +1,115 @@
+[
+  {
+    "id": "usuarios",
+    "title": "Contas de acesso",
+    "singular": "conta de acesso",
+    "owner": 1,
+    "group": "Cadastros",
+    "summary": "Quem entra no sistema. A organização cria as contas da equipe; Lucas cria a própria conta no portal.",
+    "fields": [
+      {
+        "key": "nome",
+        "label": "Nome",
+        "kind": "text",
+        "min": 2,
+        "max": 100,
+        "required": true,
+        "options": [],
+        "hint": ""
+      },
+      {
+        "key": "email",
+        "label": "E-mail",
+        "kind": "email",
+        "min": 1,
+        "max": 254,
+        "required": true,
+        "options": [],
+        "hint": "Usado para entrar no sistema. Não se repete entre contas."
+      },
+      {
+        "key": "papel",
+        "label": "Papel",
+        "kind": "select",
+        "min": 1,
+        "max": 100,
+        "required": true,
+        "options": [
+          "Organização",
+          "Apoio",
+          "Comunidade"
+        ],
+        "hint": "Organização ou Apoio. Contas da comunidade são criadas pelo próprio aluno no portal."
+      },
+      {
+        "key": "instrutor",
+        "label": "Instrutor",
+        "kind": "ref",
+        "min": 1,
+        "max": 64,
+        "required": false,
+        "options": [],
+        "hint": "Somente para contas de apoio: liga a conta a um instrutor, para mostrar as oficinas dele.",
+        "ref": "instrutores",
+        "multiple": false
+      },
+      {
+        "key": "telefone",
+        "label": "Telefone",
+        "kind": "tel",
+        "min": 8,
+        "max": 20,
+        "required": false,
+        "options": [],
+        "hint": "Com DDD. Ex.: (81) 99999-0000. Obrigatório nas contas da comunidade."
+      },
+      {
+        "key": "profissao",
+        "label": "Profissão",
+        "kind": "text",
+        "min": 2,
+        "max": 100,
+        "required": false,
+        "options": [],
+        "hint": "Obrigatória nas contas da comunidade."
+      }
+    ],
+    "seeds": [
+      {
+        "nome": "Carla Nunes",
+        "email": "carla.nunes@example.com",
+        "papel": "Apoio",
+        "instrutor": "@instrutores:0",
+        "telefone": "",
+        "profissao": "Professora"
+      },
+      {
+        "nome": "Paulo Mendes",
+        "email": "paulo.mendes@example.com",
+        "papel": "Organização",
+        "instrutor": "",
+        "telefone": "",
+        "profissao": ""
+      }
+    ],
+    "story": "Como organizadora, quero criar as contas da equipe com uma senha provisória e desativá-las quando a pessoa sair, para controlar quem entra no sistema.",
+    "activity": "Preparar a base",
+    "policy": "padrao",
+    "persona": "Marina",
+    "profiles": [
+      "organizacao"
+    ],
+    "community": false,
+    "communityStory": "",
+    "tab": null,
+    "create": true,
+    "edit": true,
+    "actions": [
+      "redefinir"
+    ],
+    "menu": [
+      "organizacao"
+    ],
+    "archive": true
+  }
+]

@@ -17,5 +17,8 @@ public class AvaliacaoExperienciaJpa extends FichaJpa {
  @Column(name="oficina_id",nullable=false,length=64)
  public String oficina;
 
+ @Column(name="usuario",nullable=true,length=64)
+ public String usuario;
+
     public AvaliacaoExperienciaJpa() { }
 }

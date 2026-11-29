@@ -50,7 +50,7 @@ O cenário de concorrência da primeira entrega de FCCPD foi aproveitado na estr
 - Protótipo navegável com dados fictícios e modo offline.
 - Vínculo com a oficina guardado como identidade e conferido na aplicação, sem chave estrangeira entre agregados.
 - Agenda, vagas e oficinas realizadas conferidas nos serviços de aplicação, com a porta `RegraOficina` para as regras de outros contextos.
-- Três perfis de uso (Marina, Beatriz e Lucas) e rotas públicas para o portal da comunidade, sem autenticação.
+- Três perfis de uso (Marina, Beatriz e Lucas) com login pelo Spring Security: a organização cria as contas da equipe, Lucas cria a própria conta no portal e o servidor confere a permissão de cada rota. O protótipo continua com o seletor de perfil.
 - Uso de Strategy, Template Method, Decorator e Observer nas responsabilidades compartilhadas.
 - Controle de versão para evitar a sobrescrita silenciosa de alterações concorrentes.
 - Requisitos, mapa de histórias, modelo CML e testes organizados junto ao código.
@@ -62,5 +62,7 @@ ChatGPT/Codex auxiliou a organização dos requisitos, a análise da referência
 As solicitações partiram do material do projeto e das regras já definidas para as funcionalidades. As propostas foram conferidas em relação a esse escopo e submetidas às verificações automatizadas descritas acima. A utilização das ferramentas acompanhou o desenvolvimento dos artefatos e deve ser considerada junto às revisões e contribuições individuais registradas pelo grupo.
 
 Claude (Anthropic) auxiliou as revisões que introduziram os vínculos com a oficina, as telas por perfil, o calendário, o controle de vagas, o aceite de interesses e a nova organização do menu. Esse apoio incluiu a proposta das relações, alterações no domínio, nos serviços, na persistência, na interface e nos testes, a atualização dos documentos e a reorganização das etapas de envio. As decisões sobre as regras (quais fichas dependem da oficina, como funcionam as vagas, o que acontece com oficinas realizadas e a nova divisão das partes) foram tomadas por Victor nessas revisões, para confirmação do grupo.
+
+Na revisão do login, Claude propôs como separar quem entra (a organização não se cadastra pelo site; Beatriz recebe a conta da organização; Lucas cria a própria conta) e implementou o contexto Acesso, a configuração do Spring Security, as contas de acesso, a resposta da organização a atendimentos e sugestões, Minhas inscrições e os testes correspondentes. Victor escolheu que Lucas criaria a própria conta, que o calendário continuaria na parte de Artur e que o login usaria o Spring Security.
 
 Este documento apresenta uma síntese do processo e do uso de IA. As conversas originais complementam o registro de interações solicitado no enunciado.

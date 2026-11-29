@@ -18,6 +18,8 @@ public class ManifestacaoInteresseJpa extends FichaJpa {
  public String oficina;
  @Column(name="situacao",nullable=true,length=100)
  public String situacao;
+ @Column(name="usuario",nullable=true,length=64)
+ public String usuario;
 
     public ManifestacaoInteresseJpa() { }
 }

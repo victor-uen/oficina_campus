@@ -8,7 +8,7 @@ import java.util.ArrayList;
 @Repository
 public class ManifestacaoInteresseRepositorioJpa extends RepositorioJpa<ManifestacaoInteresse, ManifestacaoInteresseJpa> implements ManifestacaoInteresseRepositorio {
     public ManifestacaoInteresseRepositorioJpa() { super(ManifestacaoInteresseJpa.class, ManifestacaoInteresseJpa::new); }
-    protected ManifestacaoInteresse dominio(ManifestacaoInteresseJpa row) { return new ManifestacaoInteresse(row.controle(), row.nome, row.email, row.telefone, row.profissao, row.oficina, row.situacao); }
+    protected ManifestacaoInteresse dominio(ManifestacaoInteresseJpa row) { return new ManifestacaoInteresse(row.controle(), row.nome, row.email, row.telefone, row.profissao, row.oficina, row.situacao, row.usuario); }
     protected void preencher(ManifestacaoInteresse agregado, ManifestacaoInteresseJpa row) {
         row.nome = agregado.nome();
         row.email = agregado.email();
@@ -16,5 +16,6 @@ public class ManifestacaoInteresseRepositorioJpa extends RepositorioJpa<Manifest
         row.profissao = agregado.profissao();
         row.oficina = agregado.oficina();
         row.situacao = agregado.situacao();
+        row.usuario = agregado.usuario();
     }
 }

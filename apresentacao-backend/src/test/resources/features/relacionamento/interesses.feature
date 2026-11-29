@@ -2,7 +2,7 @@
 # Regras do contexto Relacionamento.
 @ricardo @relacionamento
 Funcionalidade: Gerenciamento de manifestações de interesse
-  Como aluno, quero manifestar interesse em uma oficina pelo portal, informando meus contatos, para ser incluído como participante.
+  Como aluno, quero manifestar interesse em uma oficina pelo portal, com a minha conta, para ser incluído como participante.
 
   Contexto:
     Dado o cadastro de "interesses" com dados válidos
@@ -50,22 +50,27 @@ Funcionalidade: Gerenciamento de manifestações de interesse
     E solicito "aceitar"
     Então a resposta deve ter código 200
 
-  Cenário: Rejeitar campos obrigatórios vazios sem persistir
-    Dado a quantidade de fichas antes da tentativa
-    Quando deixo um campo obrigatório vazio
-    E envio a ficha pelo portal da comunidade
-    Então a resposta deve ter código 400
-    E nenhuma ficha deve ser adicionada
+  Cenário: Os contatos vêm da conta da comunidade
+    Quando envio como Lucas a manifestação com outro nome e outro e-mail
+    Então a resposta deve ter código 201
+    E os contatos da ficha devem ser os da conta de Lucas
 
-  Cenário: Recusar contato sem formato de e-mail
-    Quando informo o campo "email" com "contato-sem-arroba"
-    E envio a ficha pelo portal da comunidade
-    Então a resposta deve ter código 400
+  Cenário: A mesma conta não repete o interesse na mesma oficina
+    Quando envio a ficha pelo portal da comunidade
+    Então a resposta deve ter código 201
+    Quando envio a ficha pelo portal da comunidade
+    Então a resposta deve ter código 409
+    E a mensagem deve começar com "Você já manifestou interesse"
 
-  Cenário: Recusar telefone com letras
-    Quando informo o campo "telefone" com "(81) abcd-efgh"
+  Cenário: Depois de recusado, a conta pode manifestar interesse de novo
+    Quando envio a ficha pelo portal da comunidade
+    E solicito "recusar"
     E envio a ficha pelo portal da comunidade
-    Então a resposta deve ter código 400
+    Então a resposta deve ter código 201
+
+  Cenário: Exigir login para manifestar interesse
+    Quando envio a ficha pelo portal sem entrar
+    Então a resposta deve ter código 401
 
   Cenário: Recusar interesse em oficina lotada
     Dado que a oficina escolhida já está lotada

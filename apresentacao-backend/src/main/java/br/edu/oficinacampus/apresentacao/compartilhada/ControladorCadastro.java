@@ -21,7 +21,14 @@ public abstract class ControladorCadastro<T extends Cadastro<T>, D> {
         Controle c = agregado.controle();
         return new Saida<>(c.id(), funcionalidade, formulario(agregado), c.estado().name(), c.versao(), c.criadoEm(), c.atualizadoEm());
     }
-    private void exigirDados(Entrada<D> entrada) { if (entrada.dados() == null) throw ErroDominio.validacao("Informe os dados do cadastro."); }
+    /** Forma pública da ficha, usada por outros adaptadores (por exemplo, Minhas inscrições). */
+    public Saida<D> exibir(T agregado) { return saida(agregado); }
+    /** Resposta 201 para uma ficha criada por um caso de uso específico. */
+    protected ResponseEntity<Saida<D>> criada(T agregado) {
+        Saida<D> salvo = saida(agregado);
+        return ResponseEntity.created(URI.create("/api/registros/" + funcionalidade + "/" + salvo.id())).body(salvo);
+    }
+    protected void exigirDados(Entrada<D> entrada) { if (entrada.dados() == null) throw ErroDominio.validacao("Informe os dados do cadastro."); }
     @GetMapping
     public Pagina<Saida<D>> listar(@RequestParam(defaultValue="") String q, @RequestParam(defaultValue="TODOS") String estado, @RequestParam(defaultValue="") String oficina, @RequestParam(defaultValue="0") int offset, @RequestParam(defaultValue="100") int limite) {
         Pagina<T> pagina = servico.pesquisar(q, estado, oficina, offset, limite);

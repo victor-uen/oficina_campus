@@ -1,10 +1,12 @@
 # Requisitos
 
 Cada integrante fica responsável por quatro funcionalidades; o calendário faz parte
-da parte de Cadastros. A classificação de complexidade é a proposta do grupo e
-depende da avaliação do professor. Todas as funcionalidades permitem consulta. As fichas da
-organização também permitem cadastro, alteração, arquivamento e restauração; sugestões e atendimentos
-são enviados por Lucas no portal e ficam somente para consulta.
+da parte de Cadastros, e Artur também cuida do login e das contas de acesso. A
+classificação de complexidade é a proposta do grupo e depende da avaliação do
+professor. Todas as funcionalidades permitem consulta. As fichas da organização
+também permitem cadastro, alteração, arquivamento e restauração; sugestões e
+atendimentos são enviados por Lucas no portal, com a conta da comunidade, e a
+organização responde, arquiva e restaura.
 
 Textos são normalizados retirando espaços nas extremidades. Campos opcionais
 podem ficar vazios; números opcionais podem ser nulos. Nomes e títulos não
@@ -34,21 +36,24 @@ gerais que se relacionam com várias oficinas.
 A oficina segue a mesma regra para o espaço e os instrutores. Não há exclusão
 definitiva, então um vínculo nunca aponta para um registro apagado.
 
-### Perfis de uso
+### Perfis e login
 
-Não há login. O seletor de perfil no topo organiza as telas de cada persona.
+Cada pessoa entra com e-mail e senha. O papel da conta define o perfil de telas,
+e o servidor confere a permissão de cada rota (401 sem login, 403 sem permissão).
 
-| Perfil | Persona | Telas |
-|---|---|---|
-| Organização | Marina | Visão geral, Calendário, Cadastros, Atividades internas, página da oficina com abas, apresentação e prévia do portal |
-| Apoio | Beatriz | Minhas próximas oficinas (minicalendário e checklist por oficina), Calendário, Oficinas para consulta, abas da oficina, Atendimentos e Sugestões (somente consulta). Não altera os dados principais da oficina |
-| Comunidade | Lucas | Portal com as abas Oficinas, Comunicados e Perguntas frequentes; Tenho interesse, Avaliar (oficinas realizadas), Sugerir uma oficina e Falar com a organização |
+| Perfil | Persona | Como ganha acesso | Telas |
+|---|---|---|---|
+| Organização | Marina | A primeira conta vem da configuração; as demais são criadas por outra conta de organização | Visão geral, Calendário, Cadastros (com Contas de acesso), Atividades internas, página da oficina com abas, apresentação e prévia do portal |
+| Apoio | Beatriz | Conta criada pela organização, com senha provisória, ligada a um instrutor | Minhas próximas oficinas (as que ela conduz, com minicalendário e checklist), Calendário, Oficinas para consulta, abas da oficina, Atendimentos e Sugestões (somente consulta). Não altera os dados principais da oficina nem as contas |
+| Comunidade | Lucas | Cria a própria conta no portal | Portal com as abas Oficinas, Comunicados, Perguntas frequentes e Minhas inscrições; Tenho interesse, Avaliar (oficinas de que participou), Sugerir uma oficina e Falar com a organização |
 
-Os envios de Lucas usam rotas públicas (`/api/public/...`) e seguem as mesmas
-validações das fichas criadas pela organização. Essas histórias complementam as
-funcionalidades existentes e não são contadas como funcionalidades novas.
+- Sem login, o visitante consulta as oficinas, as vagas, os conteúdos publicados e as perguntas frequentes. Para manifestar interesse, avaliar, sugerir ou falar com a organização, o portal pede para entrar ou criar a conta.
+- A organização não se cadastra pelo site. Contas com senha provisória precisam trocá-la no primeiro acesso; até lá, só acessam o login e as consultas públicas.
+- Conta desativada não entra (401 "Esta conta está desativada") e perde a sessão aberta na próxima requisição.
+- Os envios de Lucas usam rotas `/api/public/...` com a conta da comunidade e seguem as mesmas validações das fichas criadas pela organização. Essas histórias complementam as funcionalidades existentes e não são contadas como funcionalidades novas.
+- O protótipo (`prototipo.html`) roda sem servidor: nele, o seletor "Ver como" substitui o login.
 
-## Cadastros (Artur Antunes)
+## Cadastros e Acesso (Artur Antunes)
 
 ### Oficinas (`oficinas`)
 
@@ -120,6 +125,34 @@ Como organizadora, quero manter os espaços com sua capacidade para escolher ond
 - A capacidade limita as oficinas presenciais e híbridas que usam o espaço. Reduzir a capacidade depois é permitido: as oficinas ativas com limite acima da nova capacidade mostram o alerta "Limite acima da capacidade do espaço" e precisam de ajuste na próxima edição.
 
 O estado inicial é **ATIVO**. Depois de arquivada, a ficha continua disponível para consulta. Para editar, restaure a ficha; os dados são mantidos.
+
+### Contas de acesso (`usuarios`)
+
+Como organizadora, quero criar as contas da equipe com uma senha provisória e desativá-las quando a pessoa sair, para controlar quem entra no sistema.
+
+| Campo | Regra |
+|---|---|
+| Nome | Obrigatório. 2 a 100 caracteres. |
+| E-mail | Obrigatório. Formato de e-mail; não se repete entre contas (409). Guardado em minúsculas. |
+| Papel | Obrigatório. Opções: Organização, Apoio, Comunidade. A organização cria somente contas de Organização e de Apoio. |
+| Instrutor | Opcional. Ficha ativa de Instrutores; somente em contas de Apoio. |
+| Telefone | Opcional para a equipe; obrigatório nas contas da comunidade. De 8 a 15 dígitos, com DDD. |
+| Profissão | Opcional para a equipe; obrigatória nas contas da comunidade. 2 a 100 caracteres. |
+
+**Persona:** Marina. **Onde fica:** menu Cadastros. Beatriz e Lucas não veem esta tela (403).
+
+- Ao criar a conta, o sistema gera uma **senha provisória** de 10 caracteres e a mostra uma única vez. A pessoa troca a senha no primeiro acesso. A senha só é guardada codificada (BCrypt).
+- **Redefinir senha** gera nova senha provisória e invalida a anterior. Contas da comunidade trocam a senha pelo próprio portal.
+- Editar a conta não muda a senha. Uma conta da comunidade não muda de papel, e contas da equipe não viram contas da comunidade (409).
+- **Desativar** (arquivar) impede o login e encerra a sessão aberta; **Reativar** (restaurar) devolve o acesso com a mesma senha. Marina não desativa a própria conta, e sempre resta uma conta de organização ativa (409).
+- Uma conta de apoio ligada a um instrutor mostra a Beatriz somente as oficinas daquele instrutor em Minhas próximas oficinas.
+
+**Pelo portal (Lucas):** Como aluno, quero criar minha conta no portal e entrar com ela para manifestar interesse, avaliar e acompanhar minhas inscrições.
+
+- O cadastro pede nome, e-mail, telefone, profissão e senha (8 a 72 caracteres, com letras e números, diferente do e-mail). A conta é sempre da comunidade e já entra em seguida.
+- Lucas troca a própria senha informando a atual. "Minhas inscrições" mostra seus interesses, avaliações, atendimentos e sugestões, com a situação e as respostas da organização.
+
+O estado inicial é **ATIVO**. Arquivada, a conta fica desativada e continua disponível para consulta.
 
 ## Recursos (Luca)
 
@@ -211,9 +244,10 @@ Como organizadora, quero aceitar ou recusar as manifestações de interesse; ao 
 
 **Persona:** Marina. **Onde fica:** aba Pessoas da oficina. Beatriz também usa esta tela.
 
-**Pelo portal (Lucas):** Como aluno, quero manifestar interesse em uma oficina pelo portal, informando meus contatos, para ser incluído como participante.
+**Pelo portal (Lucas):** Como aluno, quero manifestar interesse em uma oficina pelo portal, com a minha conta, para ser incluído como participante.
 
-- Lucas envia pelo botão "Tenho interesse" no cartão da oficina, informando somente nome, e-mail, telefone e profissão. Depois do envio, a tela avisa que ele receberá mais informações por e-mail (não há envio real).
+- Lucas envia pelo botão "Tenho interesse" no cartão da oficina. Sem login, o portal pede para entrar ou criar a conta. Nome, e-mail, telefone e profissão vêm da conta (o servidor ignora outros valores enviados). Depois do envio, a tela avisa que ele receberá mais informações por e-mail (não há envio real).
+- A mesma conta não manifesta interesse duas vezes na mesma oficina enquanto o pedido estiver pendente ou aceito (409); depois de recusado, pode pedir de novo. O cartão mostra a situação do interesse, e Minhas inscrições também.
 - A manifestação começa **Pendente**. Não é cadastrada nem editada pela organização: Marina ou Beatriz, na aba Pessoas da oficina, escolhem **Aceitar** ou **Recusar**.
 - Aceitar inclui a pessoa como participante da oficina, com os mesmos dados, e muda a situação para **Aceita**. Recusar muda para **Recusada**. Uma manifestação aceita ou recusada não muda mais de situação (409).
 - Não é possível manifestar interesse nem aceitar quando a oficina está arquivada, já aconteceu ou não tem vagas (409). No portal, o botão fica desativado com o texto "Vagas esgotadas".
@@ -254,30 +288,34 @@ Como equipe de relacionamento, quero registrar avaliações das oficinas realiza
 
 **Persona:** Beatriz. **Onde fica:** aba Pessoas da oficina.
 
-**Pelo portal (Lucas):** Como aluno, quero avaliar pelo portal uma oficina depois que ela acontecer, para contar como foi a experiência.
+**Pelo portal (Lucas):** Como aluno, quero avaliar pelo portal uma oficina de que participei, depois que ela acontecer, para contar como foi a experiência.
 
-- Só é aceita depois que a oficina acontece (409 antes do término). No portal, "Avaliar" aparece apenas nas oficinas realizadas. Aparece na aba Pessoas da oficina.
+- Só é aceita depois que a oficina acontece (409 antes do término). Aparece na aba Pessoas da oficina.
+- Pelo portal, só avalia quem é participante ativo da oficina (pelo e-mail da conta) e uma única vez por oficina (409). No portal, "Avaliar" aparece apenas nas oficinas realizadas de que Lucas participou; depois do envio, o cartão mostra "Avaliação enviada". Se a organização editar a avaliação, a conta que avaliou é preservada.
 
 O estado inicial é **ATIVO**. Depois de arquivada, a ficha continua disponível para consulta. Para editar, restaure a ficha; os dados são mantidos.
 
 ### Atendimentos (`atendimentos`)
 
-Como organizadora, quero consultar as dúvidas e os problemas enviados pela comunidade para acompanhar o que precisa de atenção.
+Como organizadora, quero responder às dúvidas enviadas pelo portal e acompanhar a situação de cada atendimento.
 
 | Campo | Regra |
 |---|---|
 | Assunto | Obrigatório. 5 a 120 caracteres. |
 | Descrição | Obrigatório. 10 a 1000 caracteres. |
 | Categoria | Obrigatório. Opções: Dúvida, Problema no portal, Outro. |
+| Situação | Definida pela organização ao responder. Opções: Aberto (inicial), Respondido, Encerrado. |
+| Resposta | Escrita pela organização ao responder. 5 a 1000 caracteres. |
 
-**Persona:** Beatriz. **Onde fica:** menu Atividades internas. Envio feito pelo portal; Marina e Beatriz apenas consultam.
+**Persona:** Marina. **Onde fica:** menu Atividades internas. Envio feito pelo portal; Marina responde e Beatriz apenas consulta.
 
-**Pelo portal (Lucas):** Como aluno, quero enviar pelo portal uma dúvida ou um problema para a organização.
+**Pelo portal (Lucas):** Como aluno, quero enviar pelo portal uma dúvida ou um problema e acompanhar a resposta da organização.
 
-- Lucas envia pelo botão "Atendimento", no topo do portal, ou "Tirar uma dúvida", no destaque da página. O formulário "Falar com a organização" pede assunto, descrição e categoria.
-- Marina e Beatriz **apenas consultam**, no menu Atividades internas: não cadastram, não editam e não arquivam (409 nas rotas da organização). A tela inicial de Beatriz mostra quantos atendimentos foram recebidos.
+- Lucas envia, com a conta da comunidade, pelo botão "Atendimento", no topo do portal, ou "Tirar uma dúvida", no destaque da página. O formulário "Falar com a organização" pede assunto, descrição e categoria. O atendimento começa **Aberto** e sem resposta.
+- A organização não cadastra nem edita o que Lucas escreveu (409). Marina **responde**, escolhendo a situação (Respondido ou Encerrado) e escrevendo a resposta; pode responder de novo para atualizar. Resposta vazia ou situação inválida é recusada (400).
+- Lucas lê a situação e a resposta em Minhas inscrições. Beatriz consulta, mas não responde (403). A tela inicial de Beatriz mostra quantos atendimentos foram recebidos.
 
-O estado é **ATIVO** desde o envio e não muda: a ficha fica disponível somente para consulta.
+O estado inicial é **ATIVO**. Arquivar preserva o atendimento; para responder, ele precisa estar ativo (409).
 
 ## Conteúdo (Victor)
 
@@ -348,5 +386,82 @@ Como organizadora de conteúdo, quero publicar comunicados no mural para compart
 **Persona:** Marina. **Onde fica:** menu Atividades internas.
 
 - Quando publicados, aparecem na aba Comunicados do portal.
+
+O estado inicial é **OCULTO**. A publicação é manual: só fichas **VISÍVEIS** aparecem no portal. Restaurar uma ficha arquivada a devolve como oculta.
+
+## Operação (João Cláudio)
+
+### Tarefas (`tarefas`)
+
+Como organizadora, quero manter as tarefas de cada oficina e sua situação manual para acompanhar o trabalho da equipe.
+
+| Campo | Regra |
+|---|---|
+| Título | Obrigatório. 3 a 100 caracteres. |
+| Instruções | Opcional. 0 a 1000 caracteres. |
+| Responsável declarado | Opcional. 0 a 100 caracteres. |
+| Situação | Obrigatório. Opções: Pendente, Em andamento, Concluída. |
+| Oficina | Obrigatório. Ficha ativa de Oficinas. |
+
+**Persona:** Marina. **Onde fica:** aba Execução da oficina. Beatriz também usa esta tela.
+
+- Aparece na aba Execução e no checklist de Beatriz enquanto não estiver concluída.
+
+O estado inicial é **ATIVO**. Mesmo arquivada, a ficha continua editável, para registrar o desfecho da situação.
+
+### Ocorrências (`ocorrencias`)
+
+Como organizadora, quero registrar as ocorrências de cada oficina e sua situação para manter um histórico operacional.
+
+| Campo | Regra |
+|---|---|
+| Título | Obrigatório. 3 a 100 caracteres. |
+| Descrição | Obrigatório. 1 a 1000 caracteres. |
+| Local declarado | Opcional. 0 a 150 caracteres. |
+| Situação | Obrigatório. Opções: Aberta, Em atendimento, Resolvida. |
+| Oficina | Obrigatório. Ficha ativa de Oficinas. |
+
+**Persona:** Marina. **Onde fica:** aba Execução da oficina. Beatriz também usa esta tela.
+
+- Aparece na aba Execução e no checklist de Beatriz enquanto não estiver resolvida.
+
+O estado inicial é **ATIVO**. Mesmo arquivada, a ficha continua editável, para registrar o desfecho da situação.
+
+### Sugestões (`sugestoes`)
+
+Como organizadora, quero responder às sugestões da comunidade, indicando se estão em análise, aprovadas ou não aprovadas.
+
+| Campo | Regra |
+|---|---|
+| Título | Obrigatório. 5 a 100 caracteres. Uma única linha. |
+| Descrição | Obrigatório. 10 a 500 caracteres. |
+| Justificativa | Obrigatório. 10 a 500 caracteres. |
+| Público pretendido | Obrigatório. Opções: Iniciantes, Intermediários, Público geral. |
+| Situação | Definida pela organização ao responder. Opções: Recebida (inicial), Em análise, Aprovada, Não aprovada. |
+| Resposta | Escrita pela organização ao responder. 5 a 1000 caracteres. |
+
+**Persona:** Marina. **Onde fica:** menu Atividades internas. Envio feito pelo portal; Marina responde e Beatriz apenas consulta.
+
+**Pelo portal (Lucas):** Como aluno, quero sugerir pelo portal uma oficina que ainda não existe e saber se ela foi aprovada.
+
+- Lucas envia, com a conta da comunidade, pelo botão "Sugerir uma oficina" do portal. A sugestão começa **Recebida** e sem resposta.
+- A organização não cadastra nem edita o que Lucas escreveu (409). Marina **responde**, escolhendo a situação (Em análise, Aprovada ou Não aprovada) e escrevendo a resposta. Resposta vazia ou situação inválida é recusada (400).
+- Lucas acompanha a situação e a resposta em Minhas inscrições. Beatriz consulta, mas não responde (403).
+
+O estado inicial é **ATIVO**. Arquivar preserva a sugestão; para responder, ela precisa estar ativa (409).
+
+### Perguntas frequentes (`faq`)
+
+Como organizadora de conteúdo, quero publicar perguntas frequentes para facilitar o acesso a respostas comuns.
+
+| Campo | Regra |
+|---|---|
+| Pergunta | Obrigatório. 5 a 200 caracteres. |
+| Resposta | Obrigatório. 5 a 2000 caracteres. |
+| Assunto | Opcional. 0 a 50 caracteres. |
+
+**Persona:** Marina. **Onde fica:** menu Atividades internas.
+
+- Quando publicadas, aparecem na aba Perguntas frequentes do portal.
 
 O estado inicial é **OCULTO**. A publicação é manual: só fichas **VISÍVEIS** aparecem no portal. Restaurar uma ficha arquivada a devolve como oculta.

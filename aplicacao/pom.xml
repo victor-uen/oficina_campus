@@ -29,6 +29,16 @@
       <version>${project.version}</version>
     </dependency>
     <dependency>
+      <groupId>br.edu.oficinacampus</groupId>
+      <artifactId>oficina-campus-dominio-operacao</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>br.edu.oficinacampus</groupId>
+      <artifactId>oficina-campus-dominio-acesso</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
       <groupId>org.junit.jupiter</groupId>
       <artifactId>junit-jupiter</artifactId>
       <scope>test</scope>

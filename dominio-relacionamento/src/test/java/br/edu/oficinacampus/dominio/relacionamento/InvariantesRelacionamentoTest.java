@@ -68,4 +68,23 @@ class InvariantesRelacionamentoTest {
         testes.add(DynamicTest.dynamicTest("atendimentos/categoria: opção inválida", () -> assertThrows(ErroDominio.class, () -> new SolicitacaoAtendimento(Controle.novo(Estado.ATIVO), "Como enviar uma sugestão?", "Gostaria de sugerir um tema para uma próxima oficina.", "Inexistente"))));
         return testes.stream();
     }
+    @Test void atendimentoComecaAbertoERespostaExigeTextoESituacaoValida() {
+        var a = new SolicitacaoAtendimento(Controle.novo(Estado.ATIVO), "Como enviar uma sugestão?", "Gostaria de sugerir um tema.", "Dúvida");
+        assertEquals(SolicitacaoAtendimento.ABERTO, a.situacao());
+        assertEquals("", a.resposta());
+        var r = a.responder("Respondido", "  Use o botão Sugerir uma oficina.  ");
+        assertEquals("Respondido", r.situacao());
+        assertEquals("Use o botão Sugerir uma oficina.", r.resposta());
+        assertThrows(ErroDominio.class, () -> a.responder("Aberto", "Resposta válida."));
+        assertThrows(ErroDominio.class, () -> a.responder("Encerrado", ""));
+        assertThrows(ErroDominio.class, () -> a.responder("Respondido", "x".repeat(1001)));
+    }
+    @Test void contaQueEnviouFicaGuardadaNaFicha() {
+        var i = new ManifestacaoInteresse(Controle.novo(Estado.ATIVO), "Ana Lima", "ana.lima@example.com", "(81) 98888-0002", "Estudante", "oficinas-0", "Pendente").comUsuario("conta-1");
+        assertEquals("conta-1", i.usuario());
+        assertEquals("conta-1", i.comSituacao("Aceita").usuario());
+        assertThrows(ErroDominio.class, () -> i.comUsuario("duas palavras"));
+        var av = new AvaliacaoExperiencia(Controle.novo(Estado.ATIVO), 5, "Conteúdo da oficina", "Muito bom.", "", "oficinas-0").comUsuario("conta-1");
+        assertEquals("conta-1", av.usuario());
+    }
 }

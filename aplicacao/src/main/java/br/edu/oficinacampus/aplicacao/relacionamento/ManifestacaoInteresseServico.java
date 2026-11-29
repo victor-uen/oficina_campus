@@ -30,6 +30,21 @@ public final class ManifestacaoInteresseServico extends ServicoVinculadoOficina<
         Oficina oficina = oficinaDisponivel(nova.oficina());
         participantes.exigirVaga(oficina.controle().id(), "");
     }
+    /**
+     * Envio pelo portal por uma conta da comunidade. A mesma conta não manifesta interesse duas vezes
+     * na mesma oficina enquanto o pedido estiver pendente ou aceito.
+     */
+    public ManifestacaoInteresse manifestar(String usuario, Function<Controle, ManifestacaoInteresse> fabrica) {
+        return criar(c -> {
+            var nova = fabrica.apply(c).comUsuario(usuario);
+            boolean repetida = listar().stream().anyMatch(m -> m.controle().estado() == Estado.ATIVO && usuario.equals(m.usuario())
+                && m.oficina().equals(nova.oficina()) && !ManifestacaoInteresse.RECUSADA.equals(m.situacao()));
+            if (repetida) throw ErroDominio.conflito("Você já manifestou interesse nesta oficina. Acompanhe a situação em Minhas inscrições.");
+            return nova;
+        });
+    }
+    /** Manifestações enviadas por uma conta. */
+    public List<ManifestacaoInteresse> daConta(String usuario) { return listar().stream().filter(m -> usuario.equals(m.usuario())).toList(); }
     @Override
     public ManifestacaoInteresse editar(String id, Long versao, Function<Controle, ManifestacaoInteresse> fabrica) {
         throw ErroDominio.conflito("A manifestação de interesse não é editada: aceite ou recuse.");

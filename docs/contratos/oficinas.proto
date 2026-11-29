@@ -1,0 +1,29 @@
+syntax = "proto3";
+
+package oficina.v1;
+
+option java_package = "br.edu.oficinacampus.grpc";
+option java_multiple_files = true;
+
+service OficinaService {
+  rpc CadastrarOficina(CadastrarOficinaRequest)
+      returns (CadastrarOficinaResponse);
+}
+
+message CadastrarOficinaRequest {
+  string titulo = 1;
+  string apresentacao = 2;
+  Modalidade modalidade = 3;
+  int32 duracao_minutos = 4;
+}
+
+message CadastrarOficinaResponse {
+  string oficina_id = 1;
+}
+
+enum Modalidade {
+  MODALIDADE_NAO_INFORMADA = 0;
+  MODALIDADE_PRESENCIAL = 1;
+  MODALIDADE_ONLINE = 2;
+  MODALIDADE_HIBRIDA = 3;
+}

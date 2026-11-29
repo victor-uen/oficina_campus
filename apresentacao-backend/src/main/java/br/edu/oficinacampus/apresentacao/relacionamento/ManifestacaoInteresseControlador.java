@@ -4,6 +4,7 @@ import br.edu.oficinacampus.dominio.relacionamento.ManifestacaoInteresse;
 import br.edu.oficinacampus.aplicacao.relacionamento.ManifestacaoInteresseServico;
 import br.edu.oficinacampus.dominio.compartilhado.*;
 import br.edu.oficinacampus.apresentacao.compartilhada.ControladorCadastro;
+import br.edu.oficinacampus.apresentacao.acesso.ContaPortal;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -26,13 +27,16 @@ public class ManifestacaoInteresseControlador extends ControladorCadastro<Manife
     public ResponseEntity<Saida<ManifestacaoInteresseFormulario>> criar(@RequestBody Entrada<ManifestacaoInteresseFormulario> entrada) {
         throw ErroDominio.conflito("As manifestações de interesse são enviadas pelo portal da comunidade.");
     }
-    /** Envio pelo portal: a manifestação sempre começa pendente. */
-    public ResponseEntity<Saida<ManifestacaoInteresseFormulario>> registrar(Entrada<ManifestacaoInteresseFormulario> entrada) {
-        if (entrada.dados() == null) throw ErroDominio.validacao("Informe os dados do cadastro.");
+    /**
+     * Envio pelo portal com a conta de Lucas: nome, e-mail, telefone e profissão vêm da conta, e a
+     * manifestação sempre começa pendente.
+     */
+    public ResponseEntity<Saida<ManifestacaoInteresseFormulario>> manifestar(Entrada<ManifestacaoInteresseFormulario> entrada, ContaPortal conta) {
+        exigirDados(entrada);
         ManifestacaoInteresseFormulario d = entrada.dados();
         if (d.situacao() != null && !d.situacao().isBlank() && !ManifestacaoInteresse.PENDENTE.equals(d.situacao()))
             throw ErroDominio.validacao("A situação é definida pela organização.");
-        return super.criar(new Entrada<>(new ManifestacaoInteresseFormulario(d.nome(), d.email(), d.telefone(), d.profissao(), d.oficina(), ManifestacaoInteresse.PENDENTE), null));
+        return criada(servico.manifestar(conta.id(), c -> new ManifestacaoInteresse(c, conta.nome(), conta.email(), conta.telefone(), conta.profissao(), d.oficina(), ManifestacaoInteresse.PENDENTE)));
     }
     @PostMapping("/{id}/aceitar")
     public Saida<ManifestacaoInteresseFormulario> aceitar(@PathVariable String id, @RequestBody Entrada<ManifestacaoInteresseFormulario> entrada) {

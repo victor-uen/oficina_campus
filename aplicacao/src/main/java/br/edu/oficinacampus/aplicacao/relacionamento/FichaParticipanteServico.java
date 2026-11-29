@@ -34,6 +34,11 @@ public final class FichaParticipanteServico extends ServicoVinculadoOficina<Fich
         return listar().stream().filter(p -> p.controle().estado() == Estado.ATIVO)
             .collect(Collectors.groupingBy(FichaParticipante::oficina, Collectors.counting()));
     }
+    /** Oficinas em que o e-mail aparece como participante ativo. */
+    public java.util.Set<String> oficinasDoEmail(String email) {
+        return listar().stream().filter(p -> p.controle().estado() == Estado.ATIVO && p.email().equalsIgnoreCase(email))
+            .map(FichaParticipante::oficina).collect(Collectors.toSet());
+    }
     /** Lança conflito quando a oficina não tem mais vagas. */
     public void exigirVaga(String oficina, String ignorar) {
         Oficina o = oficinas.buscar(oficina).orElseThrow(() -> ErroDominio.validacao("Oficina não encontrada. Escolha uma oficina do cadastro."));

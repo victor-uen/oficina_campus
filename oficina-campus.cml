@@ -3,6 +3,8 @@ Domain OficinaCampus {
   Subdomain Recursos
   Subdomain Relacionamento
   Subdomain Conteudo
+  Subdomain Operacao
+  Subdomain Acesso
 }
 
 ContextMap {
@@ -10,11 +12,19 @@ ContextMap {
   contains Recursos
   contains Relacionamento
   contains Conteudo
+  contains Operacao
+  contains Acesso
 
   // Cadastros fornece a identidade da oficina e publica a porta RegraOficina; os demais contextos guardam a identidade como referência.
   Cadastros [U,OHS]->[D,CF] Recursos
   Cadastros [U,OHS]->[D,CF] Relacionamento
   Cadastros [U,OHS]->[D,CF] Conteudo
+  Cadastros [U,OHS]->[D,CF] Operacao
+  // Acesso guarda as contas; uma conta de apoio referencia um Instrutor de Cadastros.
+  Cadastros [U,OHS]->[D,CF] Acesso
+  // Relacionamento e Operacao guardam a identidade da conta da comunidade que enviou pelo portal.
+  Acesso [U,OHS]->[D,CF] Relacionamento
+  Acesso [U,OHS]->[D,CF] Operacao
 }
 
 // Contexto Cadastros: metadados de Controle achatados para leitura conceitual.
@@ -195,6 +205,7 @@ BoundedContext Relacionamento {
       String profissao
       String oficina  // identidade da Oficina (Cadastros)
       String situacao nullable  // Pendente, Aceita ou Recusada; aceitar cria um participante
+      String usuario nullable  // identidade da conta da comunidade (Acesso) que enviou; uma por oficina enquanto pendente ou aceita
       String estado
       long versao
       Date criadoEm
@@ -215,6 +226,7 @@ BoundedContext Relacionamento {
       String comentario
       String nome nullable
       String oficina  // identidade da Oficina (Cadastros)
+      String usuario nullable  // conta da comunidade (Acesso) que avaliou pelo portal; precisa ter participado, uma vez por oficina
       String estado
       long versao
       Date criadoEm
@@ -233,6 +245,9 @@ BoundedContext Relacionamento {
       String assunto
       String descricao
       String categoria
+      String situacao  // Aberto, Respondido ou Encerrado; a organização responde
+      String resposta nullable  // escrita pela organização; Lucas lê em Minhas inscrições
+      String usuario nullable  // identidade da conta da comunidade (Acesso) que enviou
       String estado
       long versao
       Date criadoEm
@@ -323,6 +338,118 @@ BoundedContext Conteudo {
         @Comunicado obter(String id);
         List<@Comunicado> listar();
         void salvar(@Comunicado agregado);
+      }
+    }
+  }
+}
+
+// Contexto Operacao: metadados de Controle achatados para leitura conceitual.
+BoundedContext Operacao {
+  Aggregate TarefaOrganizacao {
+    Entity TarefaOrganizacao {
+      aggregateRoot
+      String id
+      String titulo
+      String instrucoes nullable
+      String responsavel nullable
+      String situacao
+      String oficina  // identidade da Oficina (Cadastros)
+      String estado
+      long versao
+      Date criadoEm
+      Date atualizadoEm
+      Repository TarefaOrganizacaoRepository {
+        @TarefaOrganizacao obter(String id);
+        List<@TarefaOrganizacao> listar();
+        void salvar(@TarefaOrganizacao agregado);
+      }
+    }
+  }
+  Aggregate OcorrenciaOperacional {
+    Entity OcorrenciaOperacional {
+      aggregateRoot
+      String id
+      String titulo
+      String descricao
+      String local nullable
+      String situacao
+      String oficina  // identidade da Oficina (Cadastros)
+      String estado
+      long versao
+      Date criadoEm
+      Date atualizadoEm
+      Repository OcorrenciaOperacionalRepository {
+        @OcorrenciaOperacional obter(String id);
+        List<@OcorrenciaOperacional> listar();
+        void salvar(@OcorrenciaOperacional agregado);
+      }
+    }
+  }
+  Aggregate SugestaoOficina {
+    Entity SugestaoOficina {
+      aggregateRoot
+      String id
+      String titulo
+      String descricao
+      String justificativa
+      String publico
+      String situacao  // Recebida, Em análise, Aprovada ou Não aprovada; a organização responde
+      String resposta nullable  // escrita pela organização; Lucas lê em Minhas inscrições
+      String usuario nullable  // identidade da conta da comunidade (Acesso) que enviou
+      String estado
+      long versao
+      Date criadoEm
+      Date atualizadoEm
+      Repository SugestaoOficinaRepository {
+        @SugestaoOficina obter(String id);
+        List<@SugestaoOficina> listar();
+        void salvar(@SugestaoOficina agregado);
+      }
+    }
+  }
+  Aggregate PerguntaFrequente {
+    Entity PerguntaFrequente {
+      aggregateRoot
+      String id
+      String pergunta
+      String resposta
+      String assunto nullable
+      String estado
+      long versao
+      Date criadoEm
+      Date atualizadoEm
+      Repository PerguntaFrequenteRepository {
+        @PerguntaFrequente obter(String id);
+        List<@PerguntaFrequente> listar();
+        void salvar(@PerguntaFrequente agregado);
+      }
+    }
+  }
+}
+
+// Contexto Acesso: contas e papéis. O login (Spring Security) fica na apresentação; a senha só existe codificada.
+BoundedContext Acesso {
+  Aggregate Usuario {
+    Entity Usuario {
+      aggregateRoot
+      String id
+      String nome
+      String ^email  // identifica a conta no login; não se repete
+      String papel  // Organização, Apoio ou Comunidade
+      String instrutor nullable  // identidade do Instrutor (Cadastros); só em contas de apoio
+      String telefone nullable  // obrigatório nas contas da comunidade
+      String profissao nullable  // obrigatória nas contas da comunidade
+      String senha  // somente o valor codificado (BCrypt)
+      boolean trocarSenha  // senha provisória: troca obrigatória no próximo acesso
+      String estado  // ATIVO ou ARQUIVADO (conta desativada)
+      long versao
+      Date criadoEm
+      Date atualizadoEm
+      Repository UsuarioRepository {
+        @Usuario obter(String id);
+        @Usuario buscarPorEmail(String contato);
+        List<@Usuario> listar();
+        void salvar(@Usuario agregado);
       }
     }
   }
