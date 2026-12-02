@@ -106,12 +106,12 @@
     "archive": true
   },
   {
-    "id": "interesses",
-    "title": "Manifestações de interesse",
-    "singular": "manifestação de interesse",
+    "id": "inscricoes",
+    "title": "Inscrições",
+    "singular": "inscrição",
     "owner": 2,
     "group": "Oficina",
-    "summary": "Interesses enviados pelo portal, para aceitar ou recusar.",
+    "summary": "Quem se inscreveu pelo portal em cada oficina.",
     "fields": [
       {
         "key": "nome",
@@ -173,11 +173,10 @@
         "max": 100,
         "required": false,
         "options": [
-          "Pendente",
-          "Aceita",
-          "Recusada"
+          "Confirmada",
+          "Cancelada"
         ],
-        "hint": "Definida ao aceitar ou recusar.",
+        "hint": "Confirmada na inscrição; cancelada por Lucas ou pela organização.",
         "readonly": true
       }
     ],
@@ -188,7 +187,7 @@
         "telefone": "(81) 98888-0002",
         "profissao": "Estudante de Sistemas",
         "oficina": "@oficinas:0",
-        "situacao": "Pendente"
+        "situacao": "Confirmada"
       },
       {
         "nome": "Gabriel Costa",
@@ -196,10 +195,10 @@
         "telefone": "(81) 98888-0003",
         "profissao": "Fotógrafo",
         "oficina": "@oficinas:2",
-        "situacao": "Pendente"
+        "situacao": "Confirmada"
       }
     ],
-    "story": "Como organizadora, quero aceitar ou recusar as manifestações de interesse; ao aceitar, o participante entra na oficina.",
+    "story": "Como organizadora, quero consultar as inscrições de cada oficina e cancelar uma inscrição quando preciso, liberando a vaga.",
     "activity": "Ouvir a comunidade",
     "policy": "padrao",
     "persona": "Marina",
@@ -208,16 +207,15 @@
       "apoio"
     ],
     "community": true,
-    "communityStory": "Como aluno, quero manifestar interesse em uma oficina pelo portal, informando meus contatos, para ser incluído como participante.",
+    "communityStory": "Como aluno, quero me inscrever em uma oficina com vaga pelo portal, com a minha conta, e cancelar a inscrição se não puder ir.",
     "tab": "Pessoas",
     "create": false,
     "edit": false,
     "actions": [
-      "aceitar",
-      "recusar"
+      "cancelar"
     ],
     "menu": [],
-    "archive": true
+    "archive": false
   },
   {
     "id": "avaliacoes",

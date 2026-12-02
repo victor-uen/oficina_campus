@@ -76,7 +76,7 @@ async function stop() {
   if (log !== undefined) { fs.closeSync(log); log = undefined; }
 }
 
-const ORDER = ['instrutores', 'espacos', 'oficinas', 'usuarios', 'parceiras', 'equipamentos', 'sugestoes', 'atendimentos', 'faq', 'comunicados', 'interesses', 'participantes', 'avaliacoes', 'kits', 'acessibilidade', 'materiais', 'guias', 'leituras', 'tarefas', 'ocorrencias'];
+const ORDER = ['instrutores', 'espacos', 'oficinas', 'usuarios', 'parceiras', 'equipamentos', 'sugestoes', 'atendimentos', 'faq', 'comunicados', 'inscricoes', 'participantes', 'avaliacoes', 'kits', 'acessibilidade', 'materiais', 'guias', 'leituras', 'tarefas', 'ocorrencias'];
 const TAB = { Pessoas: 'pessoas', Recursos: 'recursos', 'Preparação': 'preparacao', 'Execução': 'execucao' };
 const AGORA = '2026-10-20T12:00';
 
@@ -117,7 +117,7 @@ async function run() {
   await page.waitForFunction(() => /E-mail ou senha incorretos/.test(document.querySelector('.form-error')?.textContent || ''));
   await page.keyboard.press('Escape');
   await entrar(MARINA, '.hero');
-  assert.match(await page.locator('.badge').first().innerText(), /banco relacional/);
+  assert.equal(await page.locator('.topbar .badge').count(), 0, 'sem selo de versão de teste');
   assert.match(await page.locator('.usermenu').innerText(), /Marina/);
   console.log('PASS login: visitante vê o portal; senha errada é recusada; Marina entra na organização.');
 
@@ -252,34 +252,67 @@ async function run() {
   await page.screenshot({ path: path.join(output, 'oficina-marina.png'), fullPage: true });
   console.log('PASS calendário: clique na oficina abre a página com abas.');
 
-  // Lucas: sem login, "Tenho interesse" pede a conta; ele cria a conta e confirma com os contatos dela.
+  // Oficina online: o link da reunião é exigido e só aparece para quem está inscrito.
+  const oficinaSeeds = all.find(x => x.id === 'oficinas').seeds;
+  const semLink = resolve({ ...oficinaSeeds[1], link: '' });
+  assert.equal((await marina.chamar('/api/registros/oficinas', 'POST', { dados: semLink })).status, 400, 'online sem link');
+  const online = await request('/api/registros/oficinas', 'POST', { dados: resolve(oficinaSeeds[1]) });
+  criados.online = online.id;
+
+  // Lucas: sem login, "Participar" pede a conta; ele cria a conta, confirma e a vaga fica garantida na hora.
   await sair();
   await page.waitForSelector('.portalcourse');
-  if (all.find(m => m.id === 'interesses')) {
-    await page.locator(`[data-action="community"][data-module="interesses"][data-oficina="${criados.oficinas}"]`).click();
+  const portalAberto = await page.locator('.coursegrid').innerText();
+  assert.doesNotMatch(portalAberto, /Registro não encontrado/, 'o portal mostra o nome do local e dos instrutores');
+  assert.doesNotMatch(portalAberto, /meet\.google\.com/, 'o link não aparece no portal aberto');
+  if (all.find(m => m.id === 'inscricoes')) {
+    await page.locator(`[data-action="participar"][data-oficina="${criados.online}"]`).click();
     await page.waitForSelector('#login-form');
-    assert.match(await page.locator('#drawer').innerText(), /manifestar interesse/);
+    assert.match(await page.locator('#drawer').innerText(), /participar da oficina/);
     await page.locator('#drawer [data-action="signup"]').click();
     await page.waitForSelector('#signup-form');
     for (const [k, v] of Object.entries({ nome: LUCAS.nome, email: LUCAS.email, telefone: LUCAS.telefone, profissao: LUCAS.profissao, senha: LUCAS.senha, confirmar: LUCAS.senha })) await page.fill(`#cad-${k}`, v);
     await page.locator('[form="signup-form"]').click();
-    await page.waitForSelector('#record-form[data-module="interesses"]');
-    assert.equal(await page.locator('#record-form input[name="email"][type="hidden"]').getAttribute('value'), LUCAS.email, 'contatos vêm da conta');
-    const publico = page.waitForResponse(r => r.url().endsWith('/api/public/interesses') && r.request().method() === 'POST');
-    await page.locator('[form="record-form"]').click();
-    const enviado = await publico;
-    assert.equal(enviado.status(), 201, await enviado.text());
-    await page.waitForSelector('.confirmation');
-    assert.match(await page.locator('.confirmation').innerText(), /lucas\.portal@example\.com/);
-    await page.screenshot({ path: path.join(output, 'interesse-enviado.png') });
-    await page.locator('#drawer [data-action="close"]').first().click();
-    await page.waitForSelector(`.portalcourse .pill`);
-    const interesse = await enviado.json();
-    assert.equal(interesse.dados.nome, LUCAS.nome);
-    console.log('PASS portal: Lucas criou a conta, manifestou interesse com os contatos dela e recebeu o aviso do e-mail.');
+    await page.waitForSelector('#confirm[open]');
+    const participar = async () => {
+      const envio = page.waitForResponse(r => r.url().endsWith('/api/public/inscricoes') && r.request().method() === 'POST');
+      await page.locator('#accept-confirm').click();
+      const recebido = await envio;
+      assert.equal(recebido.status(), 201, await recebido.text());
+      await page.waitForSelector('.menuhero');
+      return recebido.json();
+    };
+    let inscricao = await participar();
+    assert.equal(inscricao.dados.nome, LUCAS.nome, 'os contatos vêm da conta');
+    assert.equal(inscricao.dados.situacao, 'Confirmada');
+    const menuTexto = await page.locator('#conteudo').innerText();
+    assert.match(menuTexto, /Quando e onde/);
+    assert.match(menuTexto, /meet\.google\.com/, 'o inscrito vê o link da reunião');
+    assert.equal(await page.locator('.menuhero a[href^="https://meet.google.com"]').count(), 1);
+    await page.screenshot({ path: path.join(output, 'menu-da-oficina.png'), fullPage: true });
+    assert.equal((await request('/api/public/vagas'))[criados.online], 1, 'a vaga foi ocupada na hora');
+    // O cartão da oficina mostra a inscrição; cancelar em Minhas inscrições libera a vaga.
+    await page.locator('[data-action="portaltab"][data-tab="oficinas"]').click();
+    await page.waitForSelector(`.portalcourse [data-action="menuoficina"][data-id="${criados.online}"]`);
+    await page.locator('[data-action="portaltab"][data-tab="minhas"]').click();
+    await page.locator(`.minhasgrid [data-action="cancelarinscricao"][data-id="${inscricao.id}"]`).click();
+    const cancelada = await confirmed(`/api/public/inscricoes/${inscricao.id}/cancelar`);
+    assert.equal(cancelada.dados.situacao, 'Cancelada');
+    assert.equal((await request('/api/public/vagas'))[criados.online] || 0, 0, 'cancelar libera a vaga');
+    saved.push(cancelada);
+    // Com vaga, Lucas pode se inscrever de novo.
+    await page.locator('[data-action="portaltab"][data-tab="oficinas"]').click();
+    await page.locator(`[data-action="participar"][data-oficina="${criados.online}"]`).click();
+    await page.waitForSelector('#confirm[open]');
+    inscricao = await participar();
+    saved.push(inscricao);
+    console.log('PASS portal: Lucas criou a conta, participou (vaga na hora), abriu o menu da oficina com o link, cancelou e se inscreveu de novo.');
     // Avaliar: só quem participou da oficina realizada.
     if (criados['oficinas:3']) {
+      await page.locator('[data-action="portaltab"][data-tab="oficinas"]').click();
+      await page.waitForSelector('.portalcourse.past');
       assert.equal(await page.locator('.portalcourse.past [data-module="avaliacoes"]').count(), 0, 'sem participação, sem avaliação');
+      assert.equal(await page.locator('.portalcourse.past [data-action="participar"]').count(), 0, 'oficina realizada não recebe inscrição');
       await request('/api/registros/participantes', 'POST', { dados: { nome: LUCAS.nome, email: LUCAS.email, telefone: LUCAS.telefone, profissao: LUCAS.profissao, observacoes: '', oficina: criados['oficinas:3'] } });
       await page.reload(); await page.waitForSelector('.portalcourse'); await page.waitForTimeout(200);
       await page.locator('.portalcourse.past [data-module="avaliacoes"]').click();
@@ -294,19 +327,23 @@ async function run() {
       await page.waitForFunction(() => /Avaliação enviada/.test(document.querySelector('.portalcourse.past')?.innerText || ''));
       console.log('PASS portal: Avaliar aparece só para quem participou e uma vez por oficina.');
     }
-    // Beatriz aceita: o interesse vira participante da oficina.
+    // Beatriz consulta as inscrições na aba Pessoas; só a organização cancela.
     await sair();
     await entrar(BEATRIZ, '.checklist');
     assert.equal(await page.locator('.sidebar [href="#usuarios"]').count(), 0, 'Beatriz não vê as contas');
     await page.screenshot({ path: path.join(output, 'beatriz-inicio.png'), fullPage: true });
-    await go(`oficina/${criados.oficinas}/pessoas`);
-    await page.locator(`[data-action="aceitar"][data-id="${interesse.id}"]`).click();
-    const aceito = await confirmed(`/api/registros/interesses/${interesse.id}/aceitar`);
-    assert.equal(aceito.dados.situacao, 'Aceita');
-    const participantes = await request(`/api/registros/participantes?oficina=${criados.oficinas}`);
-    assert.ok(participantes.items.some(p => p.dados.email === LUCAS.email));
-    saved.push(aceito);
-    console.log('PASS apoio: Beatriz aceitou o interesse e a pessoa virou participante.');
+    await go(`oficina/${criados.online}/pessoas`);
+    await page.waitForSelector('#sec-inscricoes');
+    assert.match(await page.locator('#sec-inscricoes').innerText(), new RegExp(LUCAS.nome));
+    assert.equal(await page.locator('#sec-inscricoes [data-action="cancelarinscricao"]').count(), 0, 'Beatriz só consulta');
+    const participantes = await request(`/api/registros/participantes?oficina=${criados.online}`);
+    assert.ok(participantes.items.some(p => p.dados.email === LUCAS.email && p.estado === 'ATIVO'));
+    await sair();
+    await entrar(MARINA, '.hero');
+    await go(`oficina/${criados.online}/pessoas`);
+    await page.waitForSelector(`#sec-inscricoes [data-action="cancelarinscricao"][data-id="${inscricao.id}"]`);
+    await page.screenshot({ path: path.join(output, 'oficina-pessoas-marina.png'), fullPage: true });
+    console.log('PASS inscrições: Beatriz consulta na aba Pessoas; Marina pode cancelar.');
     await sair();
   }
   // Atendimento e sugestão: Lucas envia; Beatriz consulta. Quando a tela tem a ação "responder", Marina responde
@@ -379,17 +416,12 @@ async function run() {
   assert.equal(await page.evaluate(() => fetch('/api/registros/oficinas').then(r => r.status)), 403);
   await sair();
   await entrar(MARINA, '.hero');
+  assert.equal(await page.locator('.sidebar [href="#dominio"]').count(), 0, 'sem a seção de apresentação');
   await page.evaluate(() => { location.hash = 'dominio'; });
-  await page.waitForSelector('.persona');
-  assert.equal(await page.locator('.persona').count(), 3);
-  await page.evaluate(() => { location.hash = 'mapa'; });
-  await page.waitForSelector('button.storycard');
-  assert.equal(await page.locator('button.storycard').count(), all.length * 3);
-  await page.screenshot({ path: path.join(output, 'mapa-desktop.png'), fullPage: true });
-  await page.evaluate(() => { location.hash = 'roteiro'; });
-  await page.waitForSelector('.timeline-row');
+  await page.waitForFunction(() => location.hash === '#inicio' || document.querySelector('.hero'));
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.screenshot({ path: path.join(output, 'roteiro-mobile.png'), fullPage: true });
+  await go('calendario');
+  await page.screenshot({ path: path.join(output, 'calendario-mobile.png'), fullPage: true });
   await browser.close(); browser = null;
   await stop();
   await start(jar, 'reiniciado');

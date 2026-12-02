@@ -1,81 +1,43 @@
+// Testes das funções de apoio da interface (core.js) com os metadados de formularios/.
+// As regras de negócio ficam no servidor e são testadas em Java (JUnit e Cucumber).
 const {test}=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');const C=require('../apresentacao-frontend/src/main/resources/static/core.js');
 const root=path.join(__dirname,'../apresentacao-backend/src/main/resources/formularios');
 const modules=fs.readdirSync(root).filter(p=>p.endsWith('.json')).flatMap(p=>JSON.parse(fs.readFileSync(path.join(root,p))));
 const mod=id=>modules.find(m=>m.id===id);
-// Os exemplos indicam outras fichas como "@modulo:N"; no protótipo elas viram "demo-modulo-N".
-const ref=v=>typeof v==='string'&&/^@\w+:\d+$/.test(v)?'demo-'+v.slice(1).replace(':','-'):v;
+// Os exemplos indicam outras fichas como "@modulo:N"; aqui elas viram identidades fictícias.
+const ref=v=>typeof v==='string'&&/^@\w+:\d+$/.test(v)?v.slice(1).replace(':','-'):v;
 const resolve=seed=>Object.fromEntries(Object.entries(seed).map(([k,v])=>[k,Array.isArray(v)?v.map(ref):ref(v)]));
-/** Registros de demonstração, como o protótipo monta a partir dos exemplos. */
-const demo=()=>Object.fromEntries(modules.map(m=>[m.id,m.seeds.map((s,i)=>({id:`demo-${m.id}-${i}`,modulo:m.id,estado:'ATIVO',versao:0,dados:C.validate(m,resolve(s))}))]));
-const AGORA='2026-10-20T12:00';
 for(const m of modules){
- test(m.id+': exemplos respeitam o contrato',()=>{for(const seed of m.seeds)assert.doesNotThrow(()=>C.validate(m,resolve(seed)));});
- test(m.id+': preservar dados e política de restauração',()=>{let r={estado:C.initial(m)};r.estado=C.transition(m,r,'arquivar');assert.equal(r.estado,'ARQUIVADO');assert.equal(C.canEdit(m,r),m.policy==='operacao'&&m.edit!==false);r.estado=C.transition(m,r,'restaurar');assert.equal(r.estado,C.initial(m));});
+ test(m.id+': exemplos respeitam o formato dos campos',()=>{for(const seed of m.seeds)assert.doesNotThrow(()=>C.validate(m,resolve(seed)));});
  test(m.id+': não aceitar campo obrigatório vazio',()=>{let f=m.fields.find(f=>f.required),data={...resolve(m.seeds[0]),[f.key]:null};assert.throws(()=>C.validate(m,data));});
+ test(m.id+': não aceitar campo desconhecido',()=>{assert.throws(()=>C.validate(m,{...resolve(m.seeds[0]),inexistente:'x'}),/desconhecidos/);});
  test(m.id+': perfis, persona e lugar na interface',()=>{assert.ok(m.profiles.includes('organizacao'));assert.ok(['Marina','Beatriz'].includes(m.persona));assert.equal(m.community,!!m.communityStory);assert.ok(m.menu.every(p=>m.profiles.includes(p)));assert.ok(m.tab||m.menu.length,'a tela aparece no menu ou numa aba da oficina');if(m.tab)assert.ok(m.fields.some(f=>f.ref==='oficinas'),'aba da oficina exige vínculo');});
  for(const f of m.fields){test(m.id+'/'+f.key+': tipo incorreto',()=>{assert.throws(()=>C.validate(m,{...resolve(m.seeds[0]),[f.key]:{}}));});}
- for(const s of m.seeds)test(m.id+': referências dos exemplos existem e respeitam as regras',()=>{const records=demo();const data=C.validate(m,resolve(s));assert.doesNotThrow(()=>C.checkLinks(m,data,null,records));});
- const link=m.fields.find(f=>f.kind==='ref'&&f.ref==='oficinas'&&!f.multiple);
- if(link)test(m.id+': vínculo obrigatório com oficina ativa',()=>{const records=demo();records.oficinas[1].estado='ARQUIVADO';const data=C.validate(m,resolve(m.seeds[0]));
-  assert.throws(()=>C.checkLinks(m,{...data,oficina:'demo-oficinas-9'},null,records),/não existe/);
-  assert.throws(()=>C.checkLinks(m,{...data,oficina:'demo-oficinas-1'},null,records),e=>e.status===409);
-  assert.doesNotThrow(()=>C.checkLinks(m,{...data,oficina:'demo-oficinas-1'},{dados:{oficina:'demo-oficinas-1'}},records),'vínculo mantido continua válido');
-  assert.ok(link.required);assert.throws(()=>C.validate(m,{...data,oficina:''}));});
- if(m.policy==='conteudo')test(m.id+': publicação explícita',()=>{let r={estado:C.initial(m)};assert.equal(r.estado,'OCULTO');r.estado=C.transition(m,r,'publicar');assert.equal(r.estado,'VISIVEL');assert.throws(()=>C.transition(m,r,'publicar'));r.estado=C.transition(m,r,'arquivar');r.estado=C.transition(m,r,'restaurar');assert.equal(r.estado,'OCULTO');});
+ test(m.id+': fichas arquivadas só são editadas na operação',()=>{assert.equal(C.canEdit(m,{estado:'ARQUIVADO'}),m.policy==='operacao'&&m.edit!==false);assert.equal(C.canEdit(m,{estado:'ATIVO'}),m.edit!==false);});
 }
 const oficinas=mod('oficinas');
 const nova=(over={})=>({...resolve(oficinas.seeds[0]),...over});
 test('oficinas: espaço obrigatório exceto online, data válida, limite e ao menos um instrutor',()=>{const base=nova();
  assert.throws(()=>C.validate(oficinas,{...base,espaco:'',modalidade:'Presencial'}),/exceto quando Modalidade for Online/);
- assert.doesNotThrow(()=>C.validate(oficinas,{...base,espaco:'',modalidade:'Online'}));
+ assert.doesNotThrow(()=>C.validate(oficinas,{...base,espaco:'',modalidade:'Online',link:'https://meet.google.com/abc-defg-hij'}));
  assert.throws(()=>C.validate(oficinas,{...base,data:'2026-02-31T10:00'}),/data e um horário válidos/);
  assert.throws(()=>C.validate(oficinas,{...base,limite:null}),/obrigatório/);
  assert.throws(()=>C.validate(oficinas,{...base,instrutores:[]}),/pelo menos 1/);
- assert.throws(()=>C.validate(oficinas,{...base,instrutores:['demo-instrutores-0','demo-instrutores-0']}),/repetir/);
- const records=demo();records.instrutores[0].estado='ARQUIVADO';
- assert.throws(()=>C.checkLinks(oficinas,C.validate(oficinas,base),null,records),e=>e.status===409);
- assert.doesNotThrow(()=>C.checkLinks(oficinas,C.validate(oficinas,base),{dados:base},records),'instrutor mantido continua válido');});
-test('agenda: recusa espaço, instrutor ou equipamento no mesmo horário',()=>{const r=demo();
- assert.throws(()=>C.checkRules(oficinas,nova({instrutores:['demo-instrutores-1'],data:'2026-11-05T15:00'}),null,r,AGORA),/espaço Laboratório Criativo/);
- assert.throws(()=>C.checkRules(oficinas,nova({espaco:'demo-espacos-1',data:'2026-11-05T15:59'}),null,r,AGORA),/Ana Ribeiro já ministra/);
- assert.doesNotThrow(()=>C.checkRules(oficinas,nova({data:'2026-11-05T16:00'}),null,r,AGORA),'começa quando a outra termina');
- r.oficinas[0].estado='ARQUIVADO';assert.doesNotThrow(()=>C.checkRules(oficinas,nova({data:'2026-11-05T15:00'}),null,r,AGORA),'oficina arquivada não ocupa a agenda');
- r.oficinas[0].estado='ATIVO';
- // O projetor está reservado para a oficina 0; remarcar a 2 para o mesmo horário entra em conflito se ela também reservar o projetor.
- r.equipamentos[0].dados.oficinas=['demo-oficinas-0','demo-oficinas-2'];
- const of2=r.oficinas[2];
- assert.throws(()=>C.checkRules(oficinas,{...of2.dados,data:'2026-11-05T14:30',espaco:'demo-espacos-1',instrutores:['demo-instrutores-1']},of2,r,AGORA),/equipamento Projetor/);
- assert.throws(()=>C.checkRules(mod('equipamentos'),{...r.equipamentos[0].dados,oficinas:['demo-oficinas-0',(r.oficinas.push({id:'x',estado:'ATIVO',dados:nova({data:'2026-11-05T15:00'})}),'x')]},null,r,AGORA),/mesmo horário/);
- assert.throws(()=>C.checkRestore(oficinas,{...r.oficinas[0],id:'outra',estado:'ATIVO'},r),/Conflito de agenda/,'restaurar confere a agenda');});
-test('vagas: capacidade do espaço, limite e participantes',()=>{const r=demo();
- assert.throws(()=>C.checkRules(oficinas,nova({limite:31,data:'2026-12-01T10:00'}),null,r,AGORA),/capacidade do espaço \(30\)/);
- assert.doesNotThrow(()=>C.checkRules(oficinas,nova({limite:500,modalidade:'Online',espaco:'',data:'2026-12-01T10:00'}),null,r,AGORA));
- r.espacos[0].dados.capacidade=10;assert.ok(C.overCapacity(r.oficinas[0],r),'capacidade reduzida depois gera alerta');
- const part=mod('participantes'),base=C.validate(part,resolve(part.seeds[0]));
- r.oficinas[0].dados.limite=2;assert.equal(C.occupied(r,'demo-oficinas-0'),1);
- assert.doesNotThrow(()=>C.checkRules(part,base,null,r,AGORA));
- r.participantes.push({id:'p2',estado:'ATIVO',dados:{...base}});
- assert.throws(()=>C.checkRules(part,base,null,r,AGORA),/Vagas esgotadas/);
- assert.throws(()=>C.checkRules(oficinas,{...r.oficinas[0].dados,limite:1},r.oficinas[0],r,AGORA),/menor que o número de participantes/);
- const p2=r.participantes.find(x=>x.id==='p2');p2.estado='ARQUIVADO';assert.doesNotThrow(()=>C.checkRules(part,base,null,r,AGORA),'arquivar libera a vaga');
- r.participantes.push({id:'p3',estado:'ATIVO',dados:{...base}});
- assert.throws(()=>C.checkRestore(part,{...p2,estado:'ATIVO'},r),/Vagas esgotadas/);});
-test('interesse: começa pendente, aceitar inclui participante e recusar não',()=>{const r=demo(),m=mod('interesses');
- const enviado=C.validate(m,{...resolve(m.seeds[0]),situacao:''});assert.equal(enviado.situacao,'Pendente');
- assert.doesNotThrow(()=>C.checkRules(m,enviado,null,r,AGORA));
- assert.throws(()=>C.checkRules(m,{...enviado,oficina:'demo-oficinas-3'},null,r,AGORA),/já aconteceu/);
- assert.throws(()=>C.checkRules(m,enviado,r.interesses[0],r,AGORA),e=>e.status===409,'não há edição');
- const aceito=C.decide(r.interesses[0],'aceitar',r,AGORA);assert.equal(aceito.situacao,'Aceita');assert.equal(aceito.participante.email,'ana.lima@example.com');
- assert.doesNotThrow(()=>C.validate(mod('participantes'),aceito.participante));
- assert.deepEqual(C.decide(r.interesses[0],'recusar',r,AGORA),{situacao:'Recusada'});
- assert.throws(()=>C.decide({...r.interesses[0],dados:{...r.interesses[0].dados,situacao:'Aceita'}},'aceitar',r,AGORA),/já foi aceita/);
- r.oficinas[0].dados.limite=1;assert.throws(()=>C.decide(r.interesses[0],'aceitar',r,AGORA),/Vagas esgotadas/);
- assert.throws(()=>C.validate(m,{...enviado,telefone:'telefone'}),/dígitos/);});
-test('avaliação e oficina realizada',()=>{const r=demo(),m=mod('avaliacoes');
- assert.ok(C.realized(r.oficinas[3],AGORA));assert.ok(!C.realized(r.oficinas[0],AGORA));
- assert.ok(C.realized(r.oficinas[0],'2026-11-05T16:00'),'termina às 16h');assert.ok(!C.realized(r.oficinas[0],'2026-11-05T15:59'));
- const base=C.validate(m,resolve(m.seeds[0]));
- assert.doesNotThrow(()=>C.checkRules(m,base,null,r,AGORA));
- assert.throws(()=>C.checkRules(m,{...base,oficina:'demo-oficinas-0'},null,r,AGORA),/ainda não aconteceu/);});
-test('exemplos de demonstração não violam as regras entre fichas',()=>{const r=demo();
- for(const m of modules)for(const rec of r[m.id])if(m.id!=='interesses')assert.doesNotThrow(()=>C.checkRules(m,rec.dados,rec,r,AGORA),m.id);});
+ assert.throws(()=>C.validate(oficinas,{...base,instrutores:['instrutores-0','instrutores-0']}),/repetir/);});
+test('oficinas: link da reunião nas oficinas online e híbridas',()=>{
+ assert.throws(()=>C.validate(oficinas,nova({modalidade:'Online',espaco:'',link:''})),/Link da reunião é obrigatório, exceto quando Modalidade for Presencial/);
+ assert.throws(()=>C.validate(oficinas,nova({modalidade:'Híbrida',link:''})),/Link da reunião é obrigatório/);
+ assert.throws(()=>C.validate(oficinas,nova({modalidade:'Online',espaco:'',link:'reunião amanhã'})),/URL/);
+ assert.doesNotThrow(()=>C.validate(oficinas,nova({modalidade:'Presencial',link:''})),'presencial dispensa o link');});
+test('inscrições: a situação é definida pelo sistema',()=>{const m=mod('inscricoes');
+ const f=m.fields.find(x=>x.key==='situacao');assert.ok(f.readonly);assert.deepEqual(f.options,['Confirmada','Cancelada']);
+ assert.equal(C.validate(m,{...resolve(m.seeds[0]),situacao:''}).situacao,'Confirmada');
+ assert.deepEqual(m.actions,['cancelar']);assert.equal(m.create,false);assert.equal(m.archive,false);
+ assert.throws(()=>C.validate(m,{...resolve(m.seeds[0]),telefone:'telefone'}),/dígitos/);});
+test('agenda: oficina realizada e capacidade reduzida',()=>{const o={dados:nova()};
+ assert.ok(C.realized(o,'2026-11-05T16:00'),'termina às 16h');assert.ok(!C.realized(o,'2026-11-05T15:59'));
+ const records={espacos:[{id:'espacos-0',dados:{capacidade:30}}]};assert.ok(!C.overCapacity(o,records));
+ records.espacos[0].dados.capacidade=10;assert.ok(C.overCapacity(o,records),'capacidade reduzida depois gera alerta');
+ assert.ok(!C.overCapacity({dados:nova({modalidade:'Online',espaco:'',limite:500})},records),'online não ocupa espaço');});
+test('vagas: participantes ativos da oficina',()=>{const records={participantes:[{estado:'ATIVO',dados:{oficina:'a'}},{estado:'ARQUIVADO',dados:{oficina:'a'}},{estado:'ATIVO',dados:{oficina:'b'}}]};
+ assert.equal(C.occupied(records,'a'),1,'arquivar libera a vaga');});

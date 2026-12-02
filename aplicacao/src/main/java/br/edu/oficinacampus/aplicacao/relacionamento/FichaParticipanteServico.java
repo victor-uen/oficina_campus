@@ -8,26 +8,55 @@ import br.edu.oficinacampus.dominio.compartilhado.*;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
  * Participantes de cada oficina. As vagas ocupadas são os participantes ativos;
  * arquivar um participante libera a vaga.
+ *
+ * <p>Concorrência: criar, editar e mudar o estado de um participante são métodos {@code synchronized}.
+ * Contar as vagas e gravar o participante acontecem dentro do mesmo bloqueio, então duas inscrições
+ * simultâneas nunca ocupam a mesma última vaga: a segunda só confere as vagas depois que a primeira
+ * foi gravada e recebe "Vagas esgotadas". O bloqueio vale para um único servidor (ver docs/fccpd.md).
  */
 public final class FichaParticipanteServico extends ServicoVinculadoOficina<FichaParticipante> {
     private final OficinaRepositorio oficinas;
-    public FichaParticipanteServico(FichaParticipanteRepositorio repositorio, Eventos eventos, OficinaRepositorio oficinas) {
+    private final InscricaoRepositorio inscricoes;
+    public FichaParticipanteServico(FichaParticipanteRepositorio repositorio, Eventos eventos, OficinaRepositorio oficinas, InscricaoRepositorio inscricoes) {
         super(repositorio, eventos, "participantes", new PoliticaCiclo.Padrao(), oficinas);
         this.oficinas = oficinas;
+        this.inscricoes = inscricoes;
     }
+    @Override
+    public synchronized FichaParticipante criar(Function<Controle, FichaParticipante> fabrica) { return super.criar(fabrica); }
+    @Override
+    public synchronized FichaParticipante editar(String id, Long versao, Function<Controle, FichaParticipante> fabrica) { return super.editar(id, versao, fabrica); }
+    @Override
+    public synchronized FichaParticipante transitar(String id, Long versao, String acao) { return super.transitar(id, versao, acao); }
     @Override
     protected void conferir(FichaParticipante novo, FichaParticipante anterior) {
         super.conferir(novo, anterior);
+        if (anterior != null && !novo.oficina().equals(anterior.oficina()) && inscricao(novo).isPresent())
+            throw ErroDominio.conflito("Este participante se inscreveu pelo portal nesta oficina. A oficina não pode ser trocada.");
         if (anterior == null || !novo.oficina().equals(anterior.oficina())) exigirVaga(novo.oficina(), novo.controle().id());
     }
+    /** Participante criado por uma inscrição só sai ou volta pela inscrição (cancelar ou se inscrever de novo). */
     @Override
     protected void conferirTransicao(FichaParticipante novo, FichaParticipante anterior) {
-        if (novo.controle().estado() == Estado.ATIVO && anterior.controle().estado() != Estado.ATIVO) exigirVaga(novo.oficina(), novo.controle().id());
+        boolean arquivando = novo.controle().estado() != Estado.ATIVO && anterior.controle().estado() == Estado.ATIVO;
+        boolean restaurando = novo.controle().estado() == Estado.ATIVO && anterior.controle().estado() != Estado.ATIVO;
+        Optional<Inscricao> inscricao = inscricao(novo);
+        if (arquivando && inscricao.filter(Inscricao::confirmada).isPresent())
+            throw ErroDominio.conflito("Este participante se inscreveu pelo portal. Para liberar a vaga, cancele a inscrição em Inscrições.");
+        if (restaurando && inscricao.isPresent())
+            throw ErroDominio.conflito("A vaga foi liberada pelo cancelamento da inscrição. Para voltar, a pessoa se inscreve de novo pelo portal.");
+        if (restaurando) exigirVaga(novo.oficina(), novo.controle().id());
+    }
+    private Optional<Inscricao> inscricao(FichaParticipante participante) {
+        String id = participante.controle().id();
+        return inscricoes.listar().stream().filter(i -> id.equals(i.participante())).findFirst();
     }
     /** Vagas ocupadas por oficina (participantes ativos). */
     public Map<String, Long> ocupadas() {

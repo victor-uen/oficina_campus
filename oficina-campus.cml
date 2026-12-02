@@ -79,6 +79,7 @@ BoundedContext Cadastros {
       String data  // data e horário de início
       String espaco nullable  // identidade de um Espaco; obrigatória exceto em oficinas online
       List<String> instrutores notEmpty  // identidades de Instrutor
+      String linkReuniao nullable  // link da reunião (https://); obrigatório em oficinas online e híbridas, visto só pelos inscritos
       String estado
       long versao
       Date criadoEm
@@ -195,8 +196,8 @@ BoundedContext Relacionamento {
       }
     }
   }
-  Aggregate ManifestacaoInteresse {
-    Entity ManifestacaoInteresse {
+  Aggregate Inscricao {
+    Entity Inscricao {
       aggregateRoot
       String id
       String nome
@@ -204,16 +205,17 @@ BoundedContext Relacionamento {
       String telefone
       String profissao
       String oficina  // identidade da Oficina (Cadastros)
-      String situacao nullable  // Pendente, Aceita ou Recusada; aceitar cria um participante
-      String usuario nullable  // identidade da conta da comunidade (Acesso) que enviou; uma por oficina enquanto pendente ou aceita
+      String situacao nullable  // Confirmada ou Cancelada; confirmar cria um participante (se houver vaga) e cancelar o arquiva
+      String usuario nullable  // identidade da conta da comunidade (Acesso); uma inscrição confirmada por oficina
+      String participante nullable  // identidade da FichaParticipante criada pela inscrição
       String estado
       long versao
       Date criadoEm
       Date atualizadoEm
-      Repository ManifestacaoInteresseRepository {
-        @ManifestacaoInteresse obter(String id);
-        List<@ManifestacaoInteresse> listar();
-        void salvar(@ManifestacaoInteresse agregado);
+      Repository InscricaoRepository {
+        @Inscricao obter(String id);
+        List<@Inscricao> listar();
+        void salvar(@Inscricao agregado);
       }
     }
   }

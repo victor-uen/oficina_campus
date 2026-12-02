@@ -13,7 +13,7 @@ import java.util.Set;
 @Component
 public class Permissoes {
     /** Telas que Beatriz consulta, mas não altera, mesmo aparecendo no perfil Apoio. */
-    static final Set<String> SOMENTE_ORGANIZACAO_ALTERA = Set.of("oficinas", "atendimentos", "sugestoes", "usuarios");
+    static final Set<String> SOMENTE_ORGANIZACAO_ALTERA = Set.of("oficinas", "inscricoes", "atendimentos", "sugestoes", "usuarios");
     private final CatalogoFormularios catalogo;
     public Permissoes(CatalogoFormularios catalogo) { this.catalogo = catalogo; }
     public boolean podeConsultar(String perfil, String modulo) {

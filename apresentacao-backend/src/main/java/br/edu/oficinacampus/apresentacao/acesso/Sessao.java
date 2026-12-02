@@ -4,7 +4,7 @@ import br.edu.oficinacampus.dominio.acesso.Usuario;
 
 /**
  * Quem está usando a interface. {@code perfil} escolhe as telas (organizacao, apoio ou comunidade);
- * telefone e profissão aparecem para Lucas no formulário de interesse.
+ * telefone e profissão aparecem para Lucas na inscrição.
  */
 public record Sessao(boolean autenticado, String id, String nome, String email, String papel, String perfil, String instrutor,
                      String telefone, String profissao, boolean trocarSenha) {

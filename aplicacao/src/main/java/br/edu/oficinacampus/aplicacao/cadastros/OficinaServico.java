@@ -11,6 +11,7 @@ import java.util.function.Supplier;
  * Oficinas com data, espaço, instrutores e limite de participantes.
  * Confere a capacidade do espaço e evita conflito de agenda: duas oficinas ativas
  * não podem usar o mesmo espaço nem o mesmo instrutor em horários sobrepostos.
+ * Oficinas online e híbridas precisam do link da reunião.
  */
 public final class OficinaServico extends ServicoCadastro<Oficina> {
     private final OficinaRepositorio oficinas;
@@ -26,6 +27,8 @@ public final class OficinaServico extends ServicoCadastro<Oficina> {
     }
     @Override
     protected void conferir(Oficina nova, Oficina anterior) {
+        if (nova.temReuniao() && nova.link().isEmpty())
+            throw ErroDominio.validacao("Link da reunião é obrigatório para oficinas online e híbridas.");
         // Somente vínculos novos exigem registro ativo; os já existentes são preservados.
         if (!nova.espaco().isEmpty() && (anterior == null || !nova.espaco().equals(anterior.espaco())))
             ConferenciaVinculo.exigirAtivo(espacos, nova.espaco(), "Espaço não encontrado. Escolha um espaço do cadastro.",

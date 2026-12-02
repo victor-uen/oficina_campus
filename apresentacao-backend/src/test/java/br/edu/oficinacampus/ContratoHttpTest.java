@@ -19,10 +19,10 @@ class ContratoHttpTest {
     @Autowired TestRestTemplate http;
     @Autowired CatalogoFormularios catalogo;
     @BeforeEach void entrar() { PerfisDeTeste.aplicar(http); }
-    /** Nas manifestações de interesse, nome, e-mail, telefone e profissão vêm da conta da comunidade. */
+    /** Nas inscrições, nome, e-mail, telefone e profissão vêm da conta da comunidade. */
     private static final Set<String> DA_CONTA = Set.of("nome", "email", "telefone", "profissao");
     private String url(Formulario f) { return "/api/registros/"+f.id(); }
-    /** Fichas que a organização não cadastra (manifestações de interesse) chegam pelo portal. */
+    /** Fichas que a organização não cadastra (inscrições) chegam pelo portal. */
     private String envio(Formulario f) { return f.create() ? url(f) : "/api/public/"+f.id(); }
     /** Exemplo do formulário com cada "@modulo:N" trocado pela identidade de uma ficha criada agora. */
     private Map<String,Object> exemplo(Formulario f) {
@@ -66,6 +66,7 @@ class ContratoHttpTest {
         Map<String,Object> d = new LinkedHashMap<>();
         d.put("titulo", "Oficina " + data); d.put("apresentacao", "Oficina de teste."); d.put("modalidade", espaco.isEmpty() ? "Online" : "Presencial");
         d.put("duracao", duracao); d.put("limite", limite); d.put("data", data); d.put("espaco", espaco); d.put("instrutores", List.of(instrutor));
+        d.put("link", espaco.isEmpty() ? "https://meet.google.com/abc-defg-hij" : "");
         return d;
     }
     private Map<String,Object> pessoa(String oficina, String nome) {
@@ -94,7 +95,7 @@ class ContratoHttpTest {
             }));
             testes.add(DynamicTest.dynamicTest(f.id()+": campo desconhecido", () -> rejeitar(f, "inexistente", "valor")));
             for (var campo : f.fields()) {
-                if (f.id().equals("interesses") && DA_CONTA.contains(campo.key())) continue;
+                if (f.id().equals("inscricoes") && DA_CONTA.contains(campo.key())) continue;
                 testes.add(DynamicTest.dynamicTest(f.id()+"/"+campo.key()+": tipo inválido", () -> rejeitar(f, campo.key(), Map.of("errado", true))));
                 if (campo.kind().equals("number")) for (Object v : List.of(campo.min()-1, campo.max()+1, 1.5, "2"))
                     testes.add(DynamicTest.dynamicTest(f.id()+"/"+campo.key()+": rejeitar "+v, () -> rejeitar(f, campo.key(), v)));
@@ -184,7 +185,7 @@ class ContratoHttpTest {
         Map of = consultar("oficinas", ok.get("id"));
         assertEquals(400, editar("oficinas", of, new LinkedHashMap<>((Map) of.get("dados"))).getStatusCode().value(), "ao editar, o limite precisa caber no espaço");
     }
-    @Test void vagasLimitamParticipantesEInteresses() {
+    @Test void vagasLimitamParticipantesEInscricoes() {
         String sala = espaco(30), ana = instrutor();
         Map oficina = criar("oficinas", oficina("2027-05-01T09:00", 60, sala, ana, 2)).getBody();
         String id = (String) oficina.get("id");
@@ -193,7 +194,7 @@ class ContratoHttpTest {
         var lotada = criar("participantes", participante(id, "Gabriel Costa"));
         assertEquals(409, lotada.getStatusCode().value());
         assertTrue(String.valueOf(lotada.getBody().get("mensagem")).startsWith("Vagas esgotadas"));
-        assertEquals(409, http.postForEntity("/api/public/interesses", Map.of("dados", pessoa(id, "Ana Lima")), Map.class).getStatusCode().value());
+        assertEquals(409, http.postForEntity("/api/public/inscricoes", Map.of("dados", pessoa(id, "Ana Lima")), Map.class).getStatusCode().value());
         assertEquals(2, ((Number) http.getForObject("/api/public/vagas", Map.class).get(id)).intValue());
         Map dados = new LinkedHashMap<>((Map) consultar("oficinas", id).get("dados")); dados.put("limite", 1);
         assertEquals(409, editar("oficinas", consultar("oficinas", id), dados).getStatusCode().value(), "limite abaixo dos participantes");
@@ -202,38 +203,65 @@ class ContratoHttpTest {
         assertEquals(201, criar("participantes", participante(id, "Gabriel Costa")).getStatusCode().value(), "arquivar libera a vaga");
         assertEquals(409, acao("participantes", arquivado, "restaurar").getStatusCode().value(), "restaurar exige vaga");
     }
-    @Test void interesseChegaPeloPortalEAOrganizacaoAceitaOuRecusa() {
+    private ResponseEntity<Map> inscrever(String oficina, String nome) {
+        return http.postForEntity("/api/public/inscricoes", Map.of("dados", pessoa(oficina, nome)), Map.class);
+    }
+    private int vagasOcupadas(String oficina) {
+        Object n = http.getForObject("/api/public/vagas", Map.class).get(oficina);
+        return n == null ? 0 : ((Number) n).intValue();
+    }
+    @Test void inscricaoPeloPortalOcupaAVagaEPodeSerCancelada() {
         String oficina = novaOficina();
-        assertEquals(409, criar("interesses", pessoa(oficina, "Ana Lima")).getStatusCode().value(), "a organização não cadastra interesses");
-        var comSituacao = pessoa(oficina, "Ana Lima"); comSituacao.put("situacao", "Aceita");
-        assertEquals(400, http.postForEntity("/api/public/interesses", Map.of("dados", comSituacao), Map.class).getStatusCode().value());
-        Map ana = http.postForEntity("/api/public/interesses", Map.of("dados", pessoa(oficina, "Ana Lima")), Map.class).getBody();
-        Map gabriel = http.postForEntity("/api/public/interesses", Map.of("dados", pessoa(oficina, "Gabriel Costa")), Map.class).getBody();
-        assertEquals("Pendente", ((Map) ana.get("dados")).get("situacao"));
-        assertEquals(409, editar("interesses", ana, new LinkedHashMap<>((Map) ana.get("dados"))).getStatusCode().value(), "não há edição");
-        var aceita = acao("interesses", ana, "aceitar");
-        assertEquals(200, aceita.getStatusCode().value(), () -> String.valueOf(aceita.getBody()));
-        assertEquals("Aceita", ((Map) aceita.getBody().get("dados")).get("situacao"));
+        assertEquals(409, criar("inscricoes", pessoa(oficina, "Ana Lima")).getStatusCode().value(), "a organização não cadastra inscrições");
+        var comSituacao = pessoa(oficina, "Ana Lima"); comSituacao.put("situacao", "Cancelada");
+        assertEquals(400, http.postForEntity("/api/public/inscricoes", Map.of("dados", comSituacao), Map.class).getStatusCode().value());
+        Map ana = inscrever(oficina, "Ana Lima").getBody();
+        assertEquals("Confirmada", ((Map) ana.get("dados")).get("situacao"));
+        assertEquals(1, vagasOcupadas(oficina));
         var participantes = (List<Map>) http.getForObject("/api/registros/participantes?oficina={o}", Map.class, oficina).get("items");
         assertEquals(1, participantes.size());
         Map p = (Map) participantes.get(0).get("dados");
         assertEquals(List.of("Ana Lima", "ana.lima.teste@example.com", "(81) 99999-0000", "Estudante"), List.of(p.get("nome"), p.get("email"), p.get("telefone"), p.get("profissao")));
-        assertEquals(409, acao("interesses", aceita.getBody(), "aceitar").getStatusCode().value(), "já aceita");
-        var recusada = acao("interesses", gabriel, "recusar");
-        assertEquals("Recusada", ((Map) recusada.getBody().get("dados")).get("situacao"));
-        assertEquals(409, acao("interesses", recusada.getBody(), "aceitar").getStatusCode().value(), "já recusada");
+        assertEquals(409, editar("inscricoes", ana, new LinkedHashMap<>((Map) ana.get("dados"))).getStatusCode().value(), "não há edição");
+        assertEquals(409, acao("inscricoes", ana, "arquivar").getStatusCode().value(), "não há arquivamento");
+        assertEquals(409, inscrever(oficina, "Ana Lima").getStatusCode().value(), "inscrição repetida");
+        var cancelada = acao("inscricoes", ana, "cancelar");
+        assertEquals(200, cancelada.getStatusCode().value(), () -> String.valueOf(cancelada.getBody()));
+        assertEquals("Cancelada", ((Map) cancelada.getBody().get("dados")).get("situacao"));
+        assertEquals(0, vagasOcupadas(oficina), "cancelar libera a vaga");
+        assertEquals(409, acao("inscricoes", cancelada.getBody(), "cancelar").getStatusCode().value(), "já cancelada");
+        assertEquals(201, inscrever(oficina, "Ana Lima").getStatusCode().value(), "depois de cancelar, pode se inscrever de novo");
         String realizada = (String) referencia("@oficinas:3");
-        assertEquals(409, http.postForEntity("/api/public/interesses", Map.of("dados", pessoa(realizada, "Ana Lima")), Map.class).getStatusCode().value(), "oficina realizada");
+        assertEquals(409, inscrever(realizada, "Ana Lima").getStatusCode().value(), "oficina realizada");
     }
-    @Test void aceitarRespeitaAsVagas() {
-        String sala = espaco(30), ana = instrutor();
-        String id = (String) criar("oficinas", oficina("2027-06-01T09:00", 60, sala, ana, 1)).getBody().get("id");
-        Map a = http.postForEntity("/api/public/interesses", Map.of("dados", pessoa(id, "Ana Lima")), Map.class).getBody();
-        Map b = http.postForEntity("/api/public/interesses", Map.of("dados", pessoa(id, "Gabriel Costa")), Map.class).getBody();
-        assertEquals(200, acao("interesses", a, "aceitar").getStatusCode().value());
-        var cheia = acao("interesses", b, "aceitar");
-        assertEquals(409, cheia.getStatusCode().value());
-        assertEquals("Pendente", ((Map) consultar("interesses", b.get("id")).get("dados")).get("situacao"), "nada muda quando falta vaga");
+    @Test void inscricaoRespeitaAsVagas() {
+        String id = (String) criar("oficinas", oficina("2027-06-01T09:00", 60, espaco(30), instrutor(), 1)).getBody().get("id");
+        Map ana = inscrever(id, "Ana Lima").getBody();
+        var lotada = inscrever(id, "Gabriel Costa");
+        assertEquals(409, lotada.getStatusCode().value());
+        assertTrue(String.valueOf(lotada.getBody().get("mensagem")).startsWith("Vagas esgotadas"));
+        assertEquals(200, acao("inscricoes", ana, "cancelar").getStatusCode().value());
+        assertEquals(201, inscrever(id, "Gabriel Costa").getStatusCode().value(), "a vaga liberada pode ser ocupada por outra pessoa");
+    }
+    @Test void linkDaReuniaoSoAparecePraQuemEstaInscrito() {
+        String sala = espaco(30);
+        var online = oficina("2027-08-01T19:00", 60, "", instrutor(), 30);
+        online.put("link", "");
+        assertEquals(400, criar("oficinas", online).getStatusCode().value(), "online exige o link");
+        online.put("link", "meet.google.com/abc");
+        assertEquals(400, criar("oficinas", online).getStatusCode().value(), "link precisa de https://");
+        var presencial = oficina("2027-08-02T19:00", 60, sala, instrutor(), 30);
+        assertEquals(201, criar("oficinas", presencial).getStatusCode().value(), "presencial dispensa o link");
+        online.put("link", "https://meet.google.com/abc-defg-hij");
+        String id = (String) criar("oficinas", online).getBody().get("id");
+        Map publica = ((List<Map>) http.getForObject("/api/public/oficinas", List.class)).stream().filter(o -> o.get("id").equals(id)).findFirst().orElseThrow();
+        assertFalse(((Map) publica.get("dados")).containsKey("link"));
+        var lucas = PerfisDeTeste.como("lucas");
+        assertEquals(404, http.exchange("/api/public/minhas/oficinas/" + id, HttpMethod.GET, new HttpEntity<>(lucas), Map.class).getStatusCode().value());
+        var dados = new LinkedHashMap<String, Object>(); dados.put("oficina", id);
+        assertEquals(201, http.exchange("/api/public/inscricoes", HttpMethod.POST, PerfisDeTeste.como("lucas", Map.of("dados", dados)), Map.class).getStatusCode().value());
+        Map menu = http.exchange("/api/public/minhas/oficinas/" + id, HttpMethod.GET, new HttpEntity<>(lucas), Map.class).getBody();
+        assertEquals("https://meet.google.com/abc-defg-hij", ((Map) ((Map) menu.get("oficina")).get("dados")).get("link"));
     }
     /** Lucas (lucas@example.com) como participante da oficina. */
     private void lucasParticipa(String oficina) {
@@ -296,7 +324,7 @@ class ContratoHttpTest {
         assertEquals(200, edicao.getStatusCode().value(), () -> String.valueOf(edicao.getBody()));
         assertEquals(409, criar("oficinas", dados).getStatusCode().value());
         var online = new LinkedHashMap<>(exemplo(catalogo.obter("oficinas")));
-        online.put("modalidade", "Online"); online.put("espaco", "");
+        online.put("modalidade", "Online"); online.put("espaco", ""); online.put("link", "https://meet.google.com/abc-defg-hij");
         assertEquals(201, criar("oficinas", online).getStatusCode().value());
         online.put("modalidade", "Presencial");
         assertEquals(400, criar("oficinas", online).getStatusCode().value());
@@ -335,7 +363,7 @@ class ContratoHttpTest {
     @Test void frontendEmpacotadoDisponivelNaMesmaOrigem() {
         var pagina = http.getForEntity("/", String.class);
         assertEquals(200, pagina.getStatusCode().value());
-        assertTrue(pagina.getBody().contains("catalogo.js"));
+        assertTrue(pagina.getBody().contains("app.js"));
         assertEquals(200, http.getForEntity("/app.js", String.class).getStatusCode().value());
     }
 }

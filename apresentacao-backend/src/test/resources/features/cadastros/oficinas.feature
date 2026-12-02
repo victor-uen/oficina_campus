@@ -78,11 +78,35 @@ Funcionalidade: Gerenciamento de oficinas
     Então a resposta deve ter código 400
     E nenhuma ficha deve ser adicionada
     Quando informo o campo "modalidade" com "Online"
+    E informo o campo "link" com "https://meet.google.com/abc-defg-hij"
     E crio a ficha
     Então a resposta deve ter código 201
 
 
 
+
+  Cenário: Exigir o link da reunião nas oficinas online e híbridas
+    Dado a quantidade de fichas antes da tentativa
+    Quando informo o campo "modalidade" com "Híbrida"
+    E informo o campo "link" com ""
+    E crio a ficha
+    Então a resposta deve ter código 400
+    E a mensagem deve começar com "Link da reunião é obrigatório"
+    Quando informo o campo "link" com "http://meet.google.com/abc-defg-hij"
+    E crio a ficha
+    Então a resposta deve ter código 400
+    E nenhuma ficha deve ser adicionada
+    Quando informo o campo "link" com "https://meet.google.com/abc-defg-hij"
+    E crio a ficha
+    Então a resposta deve ter código 201
+
+  Cenário: O link da reunião não aparece no portal aberto
+    Quando informo o campo "modalidade" com "Online"
+    E informo o campo "espaco" com ""
+    E informo o campo "link" com "https://meet.google.com/abc-defg-hij"
+    E crio a ficha
+    Então a resposta deve ter código 201
+    E o portal não deve mostrar o link da reunião
 
   Cenário: Recusar data e horário inválidos
     Quando informo o campo "data" com "2026-02-31T10:00"
@@ -137,6 +161,7 @@ Funcionalidade: Gerenciamento de oficinas
     E crio a ficha
     Então a resposta deve ter código 400
     Quando informo o campo "modalidade" com "Online"
+    E informo o campo "link" com "https://meet.google.com/abc-defg-hij"
     E crio a ficha
     Então a resposta deve ter código 201
 

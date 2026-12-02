@@ -11,7 +11,7 @@ como referência. Os nomes dos subdomínios correspondem ao nosso problema.
 | `dominio-compartilhado` | Identidade, versão, validações e contratos comuns |
 | `dominio-cadastros` | Oficinas, instrutores e espaços |
 | `dominio-recursos` | Equipamentos, instituições parceiras, kits e acessibilidade |
-| `dominio-relacionamento` | Manifestações de interesse, participantes, avaliações e atendimentos |
+| `dominio-relacionamento` | Inscrições, participantes, avaliações e atendimentos |
 | `dominio-conteudo` | Materiais, guias, leituras complementares e comunicados |
 | `dominio-operacao` | Tarefas, ocorrências, sugestões e perguntas frequentes |
 | `dominio-acesso` | Contas de acesso (papel, vínculo com instrutor) e regras da senha |
@@ -65,10 +65,12 @@ As regras que cruzam agregados ficam nos serviços de aplicação:
 | Capacidade do espaço e conflito de espaço ou instrutor | `OficinaServico`, ao criar, editar e restaurar |
 | Equipamento sem dois usos no mesmo horário | `FichaEquipamentoServico` (ao reservar) e `ReservaEquipamentos` (ao remarcar a oficina) |
 | Limite da oficina não fica abaixo dos participantes | `LimiteParticipantes` |
-| Vagas ao incluir ou restaurar participante | `FichaParticipanteServico.exigirVaga` |
-| Interesse pendente, aceitar e recusar | `ManifestacaoInteresseServico` (aceitar cria o participante) |
+| Vagas ao incluir ou restaurar participante, uma gravação por vez (`synchronized`) | `FichaParticipanteServico.exigirVaga` |
+| Inscrição confirmada na hora, com vaga; cancelar libera a vaga | `InscricaoServico.inscrever` (cria o participante) e `cancelar` (arquiva o participante) |
+| Participante de uma inscrição só sai pela inscrição | `FichaParticipanteServico.conferirTransicao` |
+| Link da reunião obrigatório em oficinas online e híbridas | `OficinaServico.conferir`; o formato `https://` em `Oficina` |
 | Avaliação só depois da oficina e, pelo portal, só de quem participou (uma por oficina) | `AvaliacaoExperienciaServico` |
-| Interesse não se repete na mesma oficina pela mesma conta | `ManifestacaoInteresseServico.manifestar` |
+| Uma inscrição confirmada por conta em cada oficina | `InscricaoServico.inscrever` |
 | Resposta da organização a atendimentos e sugestões | `SolicitacaoAtendimentoServico.responder`, `SugestaoOficinaServico.responder` |
 | E-mail único, papel, senha provisória e última conta de organização | `UsuarioServico` |
 
@@ -98,18 +100,23 @@ O Spring Security fica na apresentação (`apresentacao/acesso`):
 | `ContaAtivaFiltro` | Encerra a sessão de conta desativada ou com outro papel e bloqueia quem ainda tem senha provisória |
 | `AcessoControlador` | Entrar, sair, criar a conta da comunidade e trocar a senha |
 | `UsuarioControlador` | Contas de acesso para a organização, com a senha provisória no cabeçalho `Senha-Provisoria` |
-| `ContaAtual`, `MinhasInscricoesControlador` | Conta da sessão e o que Lucas enviou pelo portal |
+| `ContaAtual`, `MinhasInscricoesControlador` | Conta da sessão, o que Lucas fez pelo portal e o menu da oficina (só para inscritos, com o link da reunião) |
 | `ContasIniciais` (infraestrutura) | Contas de exemplo ou a primeira conta de organização, ao iniciar |
 
 A organização não se cadastra pelo site: a primeira conta vem da configuração e as
 demais são criadas por ela. Lucas cria a própria conta no portal. As consultas do
-portal (`/api/public/oficinas`, `vagas`, `conteudo` e `faq`) são abertas; os envios
-exigem a conta da comunidade, e os controladores `ComunidadeRelacionamentoControlador`
-e `ComunidadeOperacaoControlador` usam os dados da conta (por exemplo, os contatos da
-manifestação de interesse) e reaproveitam as validações de cada funcionalidade.
+portal (`/api/public/oficinas`, `vagas`, `conteudo` e `faq`) são abertas; a consulta
+das oficinas (`ComunidadeCadastrosControlador`) envia o nome do local e dos
+instrutores e nunca o link da reunião. Os envios exigem a conta da comunidade, e os
+controladores `ComunidadeRelacionamentoControlador` e `ComunidadeOperacaoControlador`
+usam os dados da conta (por exemplo, os contatos da inscrição) e reaproveitam as
+validações de cada funcionalidade.
 
-No protótipo (`prototipo.html`), que roda sem servidor, o seletor "Ver como" substitui
-o login para demonstrar as telas de cada persona.
+A interface (`app.js`) sempre conversa com o servidor: os metadados chegam por
+`/api/meta`, e as regras de negócio são decididas no Java. O `core.js` só confere o
+formato dos campos antes do envio, para a mensagem aparecer no formulário. O
+arquivo `prototipo.html` é o registro da versão de 03/11, que rodava sem servidor, e
+não é mais atualizado.
 
 A interface organiza as telas em torno da oficina: o menu tem Cadastros e
 Atividades internas, e as fichas que pertencem a uma oficina aparecem nas abas
@@ -117,6 +124,7 @@ Pessoas, Recursos, Preparação e Execução da página dela. Os metadados de ca
 tela (`tab`, `menu`, `create`, `edit`, `archive`, `actions`) dizem onde ela aparece e
 o que a organização pode fazer. Sugestões e atendimentos chegam só pelo portal: a
 organização não cria nem edita o que Lucas escreveu, mas responde, arquiva e restaura.
+As inscrições também chegam só pelo portal: a organização consulta e pode cancelar.
 
 ## Padrões
 
@@ -132,7 +140,9 @@ organização não cria nem edita o que Lucas escreveu, mas responde, arquiva e 
 O histórico mantém até cem eventos da execução em memória. As fichas ficam no H2
 em arquivo; cada conceito possui sua entidade JPA. A versão do registro é conferida
 na aplicação e por `@Version` no banco. Duas edições da mesma versão não podem
-ser confirmadas. Os testes de [FCCPD](fccpd.md) exercitam essa disputa por HTTP.
+ser confirmadas. As vagas são protegidas por `synchronized` nos serviços de
+participantes e de inscrições. Os testes de [FCCPD](fccpd.md) exercitam as duas
+disputas por HTTP.
 
 O professor também demonstra Angular e Vaadin. Aqui foi mantido o frontend
 HTML/CSS/JavaScript existente, servido pelo backend. Essa escolha preserva a

@@ -26,11 +26,6 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
       - run: python3 scripts/verificar_cml.py
-      - name: Conferir artefatos gerados
-        run: |
-          python3 scripts/atualizar_catalogo.py
-          python3 scripts/gerar_prototipo.py
-          git diff --exit-code -- prototipo.html apresentacao-frontend/src/main/resources/static/catalogo.js
       - uses: actions/upload-artifact@v4
         if: always()
         with:

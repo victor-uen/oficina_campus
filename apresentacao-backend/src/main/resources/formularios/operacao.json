@@ -341,9 +341,9 @@
     ],
     "seeds": [
       {
-        "pergunta": "Manifestar interesse garante uma vaga?",
-        "resposta": "Não. Manifestar interesse não garante vaga: a organização analisa o pedido e, se aceitar, inclui você como participante.",
-        "assunto": "Interesses"
+        "pergunta": "Como me inscrevo em uma oficina?",
+        "resposta": "Entre com a sua conta e clique em Participar. Se houver vaga, a inscrição é confirmada na hora. Você pode cancelar em Minhas inscrições, e a vaga volta a ficar disponível.",
+        "assunto": "Inscrições"
       }
     ],
     "story": "Como organizadora de conteúdo, quero publicar perguntas frequentes para facilitar o acesso a respostas comuns.",

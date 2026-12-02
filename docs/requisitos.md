@@ -6,7 +6,8 @@ classificação de complexidade é a proposta do grupo e depende da avaliação 
 professor. Todas as funcionalidades permitem consulta. As fichas da organização
 também permitem cadastro, alteração, arquivamento e restauração; sugestões e
 atendimentos são enviados por Lucas no portal, com a conta da comunidade, e a
-organização responde, arquiva e restaura.
+organização responde, arquiva e restaura. As inscrições também são feitas por
+Lucas no portal; a organização consulta e pode cancelar.
 
 Textos são normalizados retirando espaços nas extremidades. Campos opcionais
 podem ficar vazios; números opcionais podem ser nulos. Nomes e títulos não
@@ -43,21 +44,21 @@ e o servidor confere a permissão de cada rota (401 sem login, 403 sem permissã
 
 | Perfil | Persona | Como ganha acesso | Telas |
 |---|---|---|---|
-| Organização | Marina | A primeira conta vem da configuração; as demais são criadas por outra conta de organização | Visão geral, Calendário, Cadastros (com Contas de acesso), Atividades internas, página da oficina com abas, apresentação e prévia do portal |
+| Organização | Marina | A primeira conta vem da configuração; as demais são criadas por outra conta de organização | Visão geral, Calendário, Cadastros (com Contas de acesso), Atividades internas, página da oficina com abas e prévia do portal |
 | Apoio | Beatriz | Conta criada pela organização, com senha provisória, ligada a um instrutor | Minhas próximas oficinas (as que ela conduz, com minicalendário e checklist), Calendário, Oficinas para consulta, abas da oficina, Atendimentos e Sugestões (somente consulta). Não altera os dados principais da oficina nem as contas |
-| Comunidade | Lucas | Cria a própria conta no portal | Portal com as abas Oficinas, Comunicados, Perguntas frequentes e Minhas inscrições; Tenho interesse, Avaliar (oficinas de que participou), Sugerir uma oficina e Falar com a organização |
+| Comunidade | Lucas | Cria a própria conta no portal | Portal com as abas Oficinas, Comunicados, Perguntas frequentes e Minhas inscrições; Participar, menu da oficina (para inscritos), Avaliar (oficinas de que participou), Sugerir uma oficina e Falar com a organização |
 
-- Sem login, o visitante consulta as oficinas, as vagas, os conteúdos publicados e as perguntas frequentes. Para manifestar interesse, avaliar, sugerir ou falar com a organização, o portal pede para entrar ou criar a conta.
+- Sem login, o visitante consulta as oficinas, as vagas, os conteúdos publicados e as perguntas frequentes. Para participar, avaliar, sugerir ou falar com a organização, o portal pede para entrar ou criar a conta.
 - A organização não se cadastra pelo site. Contas com senha provisória precisam trocá-la no primeiro acesso; até lá, só acessam o login e as consultas públicas.
 - Conta desativada não entra (401 "Esta conta está desativada") e perde a sessão aberta na próxima requisição.
 - Os envios de Lucas usam rotas `/api/public/...` com a conta da comunidade e seguem as mesmas validações das fichas criadas pela organização. Essas histórias complementam as funcionalidades existentes e não são contadas como funcionalidades novas.
-- O protótipo (`prototipo.html`) roda sem servidor: nele, o seletor "Ver como" substitui o login.
+- O arquivo `prototipo.html` é o registro da versão apresentada em 03/11 e não é mais atualizado. A aplicação atual é a aplicação Java.
 
 ## Cadastros e Acesso (Artur Antunes)
 
 ### Oficinas (`oficinas`)
 
-Como organizadora, quero manter oficinas com data, local, instrutores e limite de participantes, sem conflito de agenda, para planejar a programação.
+Como organizadora, quero manter oficinas com data, local, instrutores, limite de participantes e o link da reunião das oficinas online, sem conflito de agenda, para planejar a programação.
 
 | Campo | Regra |
 |---|---|
@@ -69,6 +70,7 @@ Como organizadora, quero manter oficinas com data, local, instrutores e limite d
 | Data e horário | Obrigatório. Data e horário de início válidos (AAAA-MM-DDTHH:MM). |
 | Espaço | Espaço ativo do cadastro de Espaços. Obrigatório para Presencial e Híbrida; opcional para Online. |
 | Instrutores | Obrigatório. Uma ou mais fichas ativas de Instrutores, sem repetição. |
+| Link da reunião | Obrigatório para Online e Híbrida; opcional para Presencial. Endereço completo começando com `https://` (por exemplo, um Google Meet). Até 500 caracteres. |
 
 **Persona:** Marina. **Onde fica:** menu Cadastros.
 
@@ -76,7 +78,8 @@ Como organizadora, quero manter oficinas com data, local, instrutores e limite d
 - Conflito de agenda (409): duas oficinas ativas com horários sobrepostos não podem usar o mesmo espaço, o mesmo instrutor ou o mesmo equipamento reservado. Uma oficina termina no horário de início mais a duração; começar exatamente quando a outra termina é permitido. Oficinas online ocupam o instrutor, mas não ocupam espaço.
 - A agenda também é conferida ao editar e ao restaurar uma oficina arquivada. Oficinas arquivadas não ocupam a agenda.
 - O limite não pode ficar abaixo do número de participantes ativos (409).
-- A oficina é **realizada** quando o horário de término passa. Ela aparece acinzentada nas telas de Marina e no portal até ser arquivada; o portal desativa "Tenho interesse" e mostra "Avaliar".
+- A oficina é **realizada** quando o horário de término passa. Ela aparece acinzentada nas telas de Marina e no portal até ser arquivada; o portal deixa de mostrar "Participar" e mostra "Avaliar" para quem participou.
+- O link da reunião aparece só para quem está inscrito, no menu da oficina. A consulta pública das oficinas não envia o link.
 - Enquanto ativa, aparece no portal com as vagas restantes. Arquivar a retira do portal e do calendário e impede novos vínculos; as fichas já ligadas a ela são preservadas.
 
 O estado inicial é **ATIVO**. Depois de arquivada, a ficha continua disponível para consulta. Para editar, restaure a ficha; os dados são mantidos.
@@ -147,10 +150,10 @@ Como organizadora, quero criar as contas da equipe com uma senha provisória e d
 - **Desativar** (arquivar) impede o login e encerra a sessão aberta; **Reativar** (restaurar) devolve o acesso com a mesma senha. Marina não desativa a própria conta, e sempre resta uma conta de organização ativa (409).
 - Uma conta de apoio ligada a um instrutor mostra a Beatriz somente as oficinas daquele instrutor em Minhas próximas oficinas.
 
-**Pelo portal (Lucas):** Como aluno, quero criar minha conta no portal e entrar com ela para manifestar interesse, avaliar e acompanhar minhas inscrições.
+**Pelo portal (Lucas):** Como aluno, quero criar minha conta no portal e entrar com ela para me inscrever nas oficinas, avaliar e acompanhar minhas inscrições.
 
 - O cadastro pede nome, e-mail, telefone, profissão e senha (8 a 72 caracteres, com letras e números, diferente do e-mail). A conta é sempre da comunidade e já entra em seguida.
-- Lucas troca a própria senha informando a atual. "Minhas inscrições" mostra seus interesses, avaliações, atendimentos e sugestões, com a situação e as respostas da organização.
+- Lucas troca a própria senha informando a atual. "Minhas inscrições" mostra suas inscrições, avaliações, atendimentos e sugestões, com a situação e as respostas da organização.
 
 O estado inicial é **ATIVO**. Arquivada, a conta fica desativada e continua disponível para consulta.
 
@@ -229,30 +232,33 @@ O estado inicial é **ATIVO**. Depois de arquivada, a ficha continua disponível
 
 ## Relacionamento (Ricardo)
 
-### Manifestações de interesse (`interesses`)
+### Inscrições (`inscricoes`)
 
-Como organizadora, quero aceitar ou recusar as manifestações de interesse; ao aceitar, o participante entra na oficina.
+Como organizadora, quero consultar as inscrições de cada oficina e cancelar uma inscrição quando preciso, liberando a vaga.
 
 | Campo | Regra |
 |---|---|
-| Nome | Obrigatório. 2 a 100 caracteres. |
-| E-mail | Obrigatório. Formato de e-mail; não confirma existência nem exclusividade. |
-| Telefone | Obrigatório. De 8 a 15 dígitos, com DDD; aceita espaços, parênteses, hífen e "+". |
-| Profissão | Obrigatório. 2 a 100 caracteres. |
+| Nome | Obrigatório. 2 a 100 caracteres. Vem da conta. |
+| E-mail | Obrigatório. Formato de e-mail. Vem da conta. |
+| Telefone | Obrigatório. De 8 a 15 dígitos, com DDD; aceita espaços, parênteses, hífen e "+". Vem da conta. |
+| Profissão | Obrigatório. 2 a 100 caracteres. Vem da conta. |
 | Oficina | Obrigatório. Ficha ativa de Oficinas. |
-| Situação | Definida pelo sistema; não aparece no formulário. Opções: Pendente, Aceita, Recusada. |
+| Situação | Definida pelo sistema; não aparece no formulário. Opções: Confirmada, Cancelada. |
 
-**Persona:** Marina. **Onde fica:** aba Pessoas da oficina. Beatriz também usa esta tela.
+**Persona:** Marina. **Onde fica:** aba Pessoas da oficina. Beatriz consulta, mas não cancela (403).
 
-**Pelo portal (Lucas):** Como aluno, quero manifestar interesse em uma oficina pelo portal, com a minha conta, para ser incluído como participante.
+**Pelo portal (Lucas):** Como aluno, quero me inscrever em uma oficina com vaga pelo portal, com a minha conta, e cancelar a inscrição se não puder ir.
 
-- Lucas envia pelo botão "Tenho interesse" no cartão da oficina. Sem login, o portal pede para entrar ou criar a conta. Nome, e-mail, telefone e profissão vêm da conta (o servidor ignora outros valores enviados). Depois do envio, a tela avisa que ele receberá mais informações por e-mail (não há envio real).
-- A mesma conta não manifesta interesse duas vezes na mesma oficina enquanto o pedido estiver pendente ou aceito (409); depois de recusado, pode pedir de novo. O cartão mostra a situação do interesse, e Minhas inscrições também.
-- A manifestação começa **Pendente**. Não é cadastrada nem editada pela organização: Marina ou Beatriz, na aba Pessoas da oficina, escolhem **Aceitar** ou **Recusar**.
-- Aceitar inclui a pessoa como participante da oficina, com os mesmos dados, e muda a situação para **Aceita**. Recusar muda para **Recusada**. Uma manifestação aceita ou recusada não muda mais de situação (409).
-- Não é possível manifestar interesse nem aceitar quando a oficina está arquivada, já aconteceu ou não tem vagas (409). No portal, o botão fica desativado com o texto "Vagas esgotadas".
+- Lucas clica em **Participar** no cartão da oficina e confirma. O botão só aparece em oficinas ativas, que ainda não aconteceram e têm vaga; sem vaga, aparece "Vagas esgotadas". Sem login, o portal pede para entrar ou criar a conta.
+- A vaga é garantida na hora: a inscrição nasce **Confirmada** e cria o participante da oficina com os dados da conta (o servidor ignora outros valores enviados). Não há aprovação da organização.
+- A mesma conta não tem duas inscrições confirmadas na mesma oficina (409). Sem vaga, a inscrição é recusada com 409 "Vagas esgotadas", e nada é gravado.
+- Depois de inscrito, o cartão mostra "Inscrito" e o botão **Menu da oficina**. O menu é somente consulta e reúne data e horário, local, instrutores, link da reunião (online e híbrida), materiais, guias e leituras publicados, kits e recursos de acessibilidade. Depois que a oficina acontece, o menu mostra **Avaliar**.
+- **Cancelar inscrição** fica no menu da oficina e em Minhas inscrições. Lucas cancela a própria inscrição; Marina cancela qualquer uma na aba Pessoas. Cancelar muda a situação para **Cancelada**, arquiva o participante criado pela inscrição e libera a vaga. Depois de cancelar, Lucas pode se inscrever de novo se houver vaga.
+- Não é possível se inscrever nem cancelar quando a oficina já aconteceu (409). Também não há inscrição em oficina arquivada (409).
+- A inscrição não é cadastrada, editada nem arquivada pela organização (409); a inscrição cancelada fica no histórico.
+- Duas pessoas que clicam ao mesmo tempo na última vaga não ocupam a mesma vaga: o servidor confere e grava uma inscrição por vez (ver [fccpd.md](fccpd.md)).
 
-O estado inicial é **ATIVO**, com situação **Pendente**. Arquivar preserva a manifestação; para aceitar ou recusar, ela precisa estar ativa.
+O estado da ficha é sempre **ATIVO**; a situação indica se a inscrição está confirmada ou cancelada.
 
 ### Participantes (`participantes`)
 
@@ -271,6 +277,7 @@ Como equipe de relacionamento, quero manter os participantes de cada oficina, re
 
 - As vagas ocupadas são os participantes ativos. Um novo participante, a troca de oficina ou a restauração exigem vaga (409 "Vagas esgotadas").
 - Arquivar um participante libera a vaga. Aparece na aba Pessoas da oficina.
+- O participante criado por uma inscrição só sai pela inscrição: arquivá-lo diretamente é recusado (409, "cancele a inscrição"), e ele não é restaurado depois do cancelamento. A oficina dele também não pode ser trocada.
 
 O estado inicial é **ATIVO**. Depois de arquivada, a ficha continua disponível para consulta. Para editar, restaure a ficha; os dados são mantidos.
 

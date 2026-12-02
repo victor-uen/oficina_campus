@@ -22,6 +22,8 @@ public class OficinaJpa extends FichaJpa {
  public String espaco;
  @ElementCollection(fetch=FetchType.EAGER) @CollectionTable(name="oficinas_instrutores",joinColumns=@JoinColumn(name="registro_id")) @OrderColumn(name="ordem") @Column(name="instrutor_id",length=64,nullable=false)
  public List<String> instrutores=new ArrayList<>();
+ @Column(name="link_reuniao",nullable=true,length=500)
+ public String link;
 
     public OficinaJpa() { }
 }

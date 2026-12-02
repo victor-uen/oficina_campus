@@ -2,7 +2,7 @@
 # Regras do contexto Acesso: quem entra e o que cada perfil pode fazer.
 @artur @acesso
 Funcionalidade: Login e permissões por perfil
-  Como aluno, quero criar minha conta no portal para manifestar interesse, avaliar e falar com a organização; a organização e o apoio entram com as contas criadas pela organização.
+  Como aluno, quero criar minha conta no portal para me inscrever nas oficinas, avaliar e falar com a organização; a organização e o apoio entram com as contas criadas pela organização.
 
   Cenário: Lucas cria a própria conta e já entra
     Quando crio a conta da comunidade de "Júlia Prado" com a senha "julia2026"

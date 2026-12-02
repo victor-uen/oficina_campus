@@ -8,7 +8,7 @@ import java.util.Objects;
  * Raiz do agregado conta de acesso. A senha nunca fica em texto: o agregado guarda apenas
  * o resultado da codificação feita pela aplicação. Contas de apoio podem ser ligadas a um
  * instrutor do cadastro; contas da comunidade guardam telefone e profissão, usados nas
- * manifestações de interesse.
+ * inscrições.
  */
 public record Usuario(Controle controle, String nome, String email, String papel, String instrutor, String telefone, String profissao,
                       String senha, boolean trocarSenha) implements Cadastro<Usuario> {

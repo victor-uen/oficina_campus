@@ -20,7 +20,7 @@ A divisão do grupo foi organizada em cinco contextos, com quatro funcionalidade
 |---|---|---|
 | Artur Antunes | Cadastros | Oficinas, instrutores, espaços e calendário |
 | Luca | Recursos | Equipamentos (com reserva), instituições parceiras, kits de materiais e acessibilidade |
-| Ricardo | Relacionamento | Manifestações de interesse, participantes, avaliações e atendimentos |
+| Ricardo | Relacionamento | Inscrições, participantes, avaliações e atendimentos |
 | Victor | Conteúdo | Materiais de apoio, guias de preparação, leituras complementares e comunicados |
 | João Cláudio | Operação | Tarefas, ocorrências, sugestões e perguntas frequentes |
 
@@ -64,5 +64,7 @@ As solicitações partiram do material do projeto e das regras já definidas par
 Claude (Anthropic) auxiliou as revisões que introduziram os vínculos com a oficina, as telas por perfil, o calendário, o controle de vagas, o aceite de interesses e a nova organização do menu. Esse apoio incluiu a proposta das relações, alterações no domínio, nos serviços, na persistência, na interface e nos testes, a atualização dos documentos e a reorganização das etapas de envio. As decisões sobre as regras (quais fichas dependem da oficina, como funcionam as vagas, o que acontece com oficinas realizadas e a nova divisão das partes) foram tomadas por Victor nessas revisões, para confirmação do grupo.
 
 Na revisão do login, Claude propôs como separar quem entra (a organização não se cadastra pelo site; Beatriz recebe a conta da organização; Lucas cria a própria conta) e implementou o contexto Acesso, a configuração do Spring Security, as contas de acesso, a resposta da organização a atendimentos e sugestões, Minhas inscrições e os testes correspondentes. Victor escolheu que Lucas criaria a própria conta, que o calendário continuaria na parte de Artur e que o login usaria o Spring Security.
+
+Na revisão final, a manifestação de interesse deu lugar à inscrição: Lucas clica em Participar e, se houver vaga, a inscrição é confirmada na hora; ele pode cancelar e se inscrever de novo, e o menu da oficina (somente consulta) reúne o que o inscrito precisa, inclusive o link da reunião das oficinas online e híbridas. Claude apontou a condição de corrida na última vaga, implementou a solução com `synchronized` e o teste com vinte inscrições simultâneas, retirou da aplicação a seção de apresentação e os textos de apoio e manteve o `prototipo.html` como registro da versão de 03/11. Victor decidiu essas mudanças, a exigência do link também nas oficinas híbridas e a possibilidade de se inscrever de novo depois de cancelar.
 
 Este documento apresenta uma síntese do processo e do uso de IA. As conversas originais complementam o registro de interações solicitado no enunciado.

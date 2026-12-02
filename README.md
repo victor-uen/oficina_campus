@@ -2,7 +2,7 @@
 
 Trabalho das disciplinas de Requisitos de Software e Fundamentos de Computação
 Concorrente, Paralela e Distribuída (FCCPD). O sistema apoia a organização de
-oficinas acadêmicas: agenda sem conflitos, controle de vagas, interessados,
+oficinas acadêmicas: agenda sem conflitos, controle de vagas, inscrições,
 recursos, preparação e execução.
 
 A oficina é o centro do sistema. Instrutores e espaços vêm antes dela; pessoas,
@@ -11,11 +11,11 @@ oficina. Cada pessoa entra com a própria conta, e o papel da conta define as te
 
 | Papel | Persona | Como ganha acesso | O que vê |
 |---|---|---|---|
-| Organização | Marina, administradora | Primeira conta criada na configuração; as demais, por outra conta de organização | Visão geral, Calendário, Cadastros (com Contas de acesso), Atividades internas, páginas das oficinas, apresentação e prévia do portal |
-| Apoio | Beatriz, professora | Conta criada pela organização, com senha provisória e ligada a um instrutor | Minhas próximas oficinas com checklist, Calendário, Oficinas (consulta), abas da oficina, Atendimentos e Sugestões (somente consulta) |
-| Comunidade | Lucas, aluno | Cria a própria conta no portal | Portal com Oficinas (vagas, Tenho interesse, Avaliar), Comunicados, Perguntas frequentes, Sugerir uma oficina, Falar com a organização e Minhas inscrições |
+| Organização | Marina, administradora | Primeira conta criada na configuração; as demais, por outra conta de organização | Visão geral, Calendário, Cadastros (com Contas de acesso), Atividades internas, páginas das oficinas e prévia do portal |
+| Apoio | Beatriz, professora | Conta criada pela organização, com senha provisória e ligada a um instrutor | Minhas próximas oficinas com checklist, Calendário, Oficinas (consulta), abas da oficina, Inscrições, Atendimentos e Sugestões (somente consulta) |
+| Comunidade | Lucas, aluno | Cria a própria conta no portal | Portal com Oficinas (vagas, Participar, Avaliar), menu da oficina para inscritos, Comunicados, Perguntas frequentes, Sugerir uma oficina, Falar com a organização e Minhas inscrições |
 
-Sem login, o visitante consulta o portal; para manifestar interesse, avaliar,
+Sem login, o visitante consulta o portal; para participar de uma oficina, avaliar,
 sugerir ou falar com a organização, ele entra ou cria a conta da comunidade.
 O login usa o Spring Security (sessão com cookie, senhas com BCrypt e proteção CSRF),
 e o servidor confere a permissão de cada rota.
@@ -26,7 +26,7 @@ e o servidor confere a permissão de cada rota.
 |---|---|
 | Artur Antunes | Cadastros: oficinas, instrutores, espaços e calendário; Acesso: login e contas de acesso |
 | Luca | Recursos: equipamentos com reserva, instituições parceiras, kits e acessibilidade |
-| Ricardo | Relacionamento: manifestações de interesse, participantes, avaliações e atendimentos (com resposta da organização) |
+| Ricardo | Relacionamento: inscrições (com controle de vagas concorrente), participantes, avaliações e atendimentos (com resposta da organização) |
 | Victor | Conteúdo: materiais de apoio, guias, leituras complementares e comunicados |
 | João Cláudio | Operação: tarefas, ocorrências, sugestões (com resposta da organização) e perguntas frequentes |
 
@@ -62,9 +62,9 @@ java -jar apresentacao-backend/target/oficina-campus.jar --campus.acesso.contas-
 
 No Windows, `scripts/executar.bat` compila e inicia a aplicação.
 Em Linux/macOS, use `bash scripts/executar.sh`.
-O arquivo [prototipo.html](prototipo.html) abre uma demonstração sem servidor,
-com dados fictícios armazenados no navegador. No protótipo não há login: o seletor
-"Ver como", no topo, troca entre as três personas para demonstrar as telas de cada uma.
+O arquivo [prototipo.html](prototipo.html) é o registro da versão apresentada em
+03/11: uma demonstração sem servidor, sem login e com o seletor "Ver como". Ele não é
+mais atualizado; a versão atual do sistema é a aplicação Java acima.
 
 ## Organização
 
@@ -96,9 +96,10 @@ npm run test:e2e
 ```
 
 O teste de navegador entra como Marina e salva fichas pelas telas, cria a conta do
-Lucas no portal e envia um interesse, aceita como Beatriz, responde a um atendimento
-e a uma sugestão e verifica os dados depois de reiniciar a aplicação, usando
-um banco temporário. Os relatórios ficam em `target/` nos módulos correspondentes.
+Lucas no portal, participa de uma oficina online (com o link da reunião no menu da
+oficina), cancela e se inscreve de novo, confere a aba Pessoas como Beatriz e Marina,
+responde a um atendimento e a uma sugestão e verifica os dados depois de reiniciar a
+aplicação, usando um banco temporário. Os relatórios ficam em `target/` nos módulos correspondentes.
 A validação opcional dos modelos usa Python 3.10+: `python scripts/verificar_cml.py`.
 
 O grupo trabalha na branch `main`. Antes de enviar uma alteração, atualize com

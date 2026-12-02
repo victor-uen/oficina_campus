@@ -257,6 +257,17 @@
         "hint": "Escolha um ou mais instrutores ativos.",
         "ref": "instrutores",
         "multiple": true
+      },
+      {
+        "key": "link",
+        "label": "Link da reunião",
+        "kind": "url",
+        "min": 0,
+        "max": 500,
+        "required": false,
+        "options": [],
+        "hint": "Obrigatório nas oficinas online e híbridas. Ex.: https://meet.google.com/abc-defg-hij. Só os inscritos veem o link.",
+        "requiredUnless": "modalidade=Presencial"
       }
     ],
     "seeds": [
@@ -270,7 +281,8 @@
         "espaco": "@espacos:0",
         "instrutores": [
           "@instrutores:0"
-        ]
+        ],
+        "link": ""
       },
       {
         "titulo": "Dados que contam histórias",
@@ -282,7 +294,8 @@
         "espaco": "",
         "instrutores": [
           "@instrutores:1"
-        ]
+        ],
+        "link": "https://meet.google.com/dad-hist-oria"
       },
       {
         "titulo": "Design para o cotidiano",
@@ -295,7 +308,8 @@
         "instrutores": [
           "@instrutores:0",
           "@instrutores:1"
-        ]
+        ],
+        "link": "https://meet.google.com/des-ign-cotid"
       },
       {
         "titulo": "Fotografia com o celular",
@@ -307,10 +321,11 @@
         "espaco": "@espacos:1",
         "instrutores": [
           "@instrutores:1"
-        ]
+        ],
+        "link": ""
       }
     ],
-    "story": "Como organizadora, quero manter oficinas com data, local, instrutores e limite de participantes, sem conflito de agenda, para planejar a programação.",
+    "story": "Como organizadora, quero manter oficinas com data, local, instrutores, limite de participantes e o link da reunião das oficinas online, sem conflito de agenda, para planejar a programação.",
     "activity": "Preparar a base",
     "policy": "padrao",
     "persona": "Marina",

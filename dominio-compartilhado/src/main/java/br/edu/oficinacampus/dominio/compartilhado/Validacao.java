@@ -48,6 +48,16 @@ public final class Validacao {
         } catch (IllegalArgumentException e) { throw ErroDominio.validacao(nome + " deve ser uma URL HTTP ou HTTPS com host."); }
         return normal;
     }
+    /** Endereço opcional que, quando informado, precisa começar com https:// e ter host (por exemplo, o link de uma reunião online). */
+    public static String enderecoSeguro(String nome, String valor) {
+        String normal = texto(nome, valor, 1, 500, false);
+        if (normal.isEmpty()) return normal;
+        try {
+            URI uri = URI.create(normal);
+            if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null) throw new IllegalArgumentException();
+        } catch (IllegalArgumentException e) { throw ErroDominio.validacao(nome + " deve começar com https:// e indicar o endereço completo."); }
+        return normal;
+    }
     /** Identidade de outro agregado: uma única palavra, sem espaços, com até 64 caracteres. */
     public static String referencia(String nome, String valor, boolean obrigatorio) {
         String normal = texto(nome, valor, 1, 64, obrigatorio);

@@ -32,8 +32,7 @@ Sem login, as rotas protegidas retornam 401; sem permissão, 403. Uma conta com 
 | `PUT /registros/{modulo}/{id}` | Substitui os dados da ficha, exigindo a versão atual |
 | `POST /registros/{modulo}/{id}/arquivar` | Arquiva sem excluir os dados |
 | `POST /registros/{modulo}/{id}/restaurar` | Restaura conforme a política do módulo |
-| `POST /registros/interesses/{id}/aceitar` | Aceita a manifestação e inclui a pessoa como participante da oficina |
-| `POST /registros/interesses/{id}/recusar` | Recusa a manifestação |
+| `POST /registros/inscricoes/{id}/cancelar` | Cancela a inscrição (só a organização) e libera a vaga |
 | `POST /registros/atendimentos/{id}/responder` | `{"dados": {..., "situacao": "Respondido", "resposta": "..."}, "versao": 0}`; situação `Respondido` ou `Encerrado` |
 | `POST /registros/sugestoes/{id}/responder` | Igual, com situação `Em análise`, `Aprovada` ou `Não aprovada` |
 | `POST /registros/usuarios` | Cria uma conta de organização ou de apoio; a senha provisória vem no cabeçalho `Senha-Provisoria` (uma única vez) |
@@ -42,7 +41,7 @@ Sem login, as rotas protegidas retornam 401; sem permissão, 403. Uma conta com 
 
 Conteúdos (materiais, guias, leituras, comunicados e perguntas frequentes) também aceitam as ações `publicar` e `ocultar`.
 
-Manifestações de interesse não são criadas nem editadas pelas rotas da organização: `POST` e `PUT` em `/registros/interesses` retornam 409. Em `/registros/sugestoes` e `/registros/atendimentos`, a organização não cria nem edita o que Lucas escreveu (`POST` e `PUT` retornam 409): ela responde, arquiva e restaura.
+Inscrições não são criadas, editadas nem arquivadas pelas rotas da organização: `POST`, `PUT` e `arquivar` em `/registros/inscricoes` retornam 409. Em `/registros/sugestoes` e `/registros/atendimentos`, a organização não cria nem edita o que Lucas escreveu (`POST` e `PUT` retornam 409): ela responde, arquiva e restaura.
 
 Em `/registros/usuarios`, arquivar desativa a conta e restaurar reativa. A própria conta não pode ser desativada, sempre resta uma conta de organização ativa e contas da comunidade não são criadas por essa rota (400).
 
@@ -52,13 +51,15 @@ Rotas usadas pelo perfil de Lucas. As consultas são abertas; os envios exigem a
 
 | Método e caminho | Resultado |
 |---|---|
-| `GET /public/oficinas` | Somente oficinas ativas |
+| `GET /public/oficinas` | Somente oficinas ativas, com o nome do local (`local`) e dos instrutores (`nomesInstrutores`); sem o link da reunião |
 | `GET /public/vagas` | Vagas ocupadas por oficina (participantes ativos), como `{"id-da-oficina": 3}` |
-| `POST /public/interesses` | Envia uma manifestação de interesse com os contatos da conta; ela começa pendente. Retorna 201; repetida na mesma oficina, 409 |
+| `POST /public/inscricoes` | Inscreve a conta na oficina com os contatos da conta; se houver vaga, a inscrição já nasce `Confirmada` e cria o participante. Retorna 201; sem vaga ou repetida, 409 |
+| `POST /public/inscricoes/{id}/cancelar` | Cancela a inscrição da própria conta e libera a vaga; inscrição de outra conta, 404 |
 | `POST /public/avaliacoes` | Avalia uma oficina realizada de que a conta participou (uma vez por oficina); retorna 201 |
 | `POST /public/sugestoes` | Sugere uma oficina; começa `Recebida`. Retorna 201 |
 | `POST /public/atendimentos` | Envia uma dúvida ou um problema; começa `Aberto`. Retorna 201 |
-| `GET /public/minhas` | Minhas inscrições: `interesses`, `participacoes` (oficinas), `avaliacoes`, `atendimentos` e `sugestoes` da conta, com as respostas da organização |
+| `GET /public/minhas` | Minhas inscrições: `inscricoes`, `participacoes` (oficinas), `avaliacoes`, `atendimentos` e `sugestoes` da conta, com as respostas da organização |
+| `GET /public/minhas/oficinas/{id}` | Menu da oficina, só para quem tem inscrição confirmada (senão, 404): `inscricao`, `oficina` (com `link`), `preparacao` (materiais, guias e leituras publicados) e `recursos` (kits e acessibilidade) |
 | `GET /public/conteudo` | Materiais, guias, leituras e comunicados publicados (visíveis) |
 | `GET /public/faq` | Perguntas frequentes publicadas |
 
@@ -84,12 +85,12 @@ Content-Type: application/json
 }
 ```
 
-`espaco` e `instrutores` recebem os `id` de registros ativos de Espaços e Instrutores; o espaço pode ficar vazio só em oficinas online. O `limite` de oficinas presenciais e híbridas não pode passar da capacidade do espaço (400). Uma oficina ativa no mesmo horário com o mesmo espaço, o mesmo instrutor ou o mesmo equipamento reservado retorna 409 com a mensagem "Conflito de agenda: ...".
+`espaco` e `instrutores` recebem os `id` de registros ativos de Espaços e Instrutores; o espaço pode ficar vazio só em oficinas online. `link` é obrigatório em oficinas online e híbridas e precisa começar com `https://` (400). O `limite` de oficinas presenciais e híbridas não pode passar da capacidade do espaço (400). Uma oficina ativa no mesmo horário com o mesmo espaço, o mesmo instrutor ou o mesmo equipamento reservado retorna 409 com a mensagem "Conflito de agenda: ...".
 
-## Exemplo: manifestar interesse pelo portal
+## Exemplo: inscrever-se pelo portal
 
 ```http
-POST /api/public/interesses
+POST /api/public/inscricoes
 Content-Type: application/json
 
 {
@@ -99,7 +100,7 @@ Content-Type: application/json
 }
 ```
 
-Nome, e-mail, telefone e profissão vêm da conta conectada, mesmo que o corpo traga outros valores. A situação começa como `Pendente`. Oficina arquivada, já realizada ou sem vagas retorna 409.
+Nome, e-mail, telefone e profissão vêm da conta conectada, mesmo que o corpo traga outros valores. A inscrição nasce `Confirmada` e ocupa a vaga na hora. Oficina arquivada, já realizada ou sem vagas retorna 409 (sem vaga, a mensagem começa com "Vagas esgotadas").
 
 ## Exemplo: reservar um equipamento
 
@@ -130,10 +131,10 @@ Para editar, envie o mesmo objeto `dados` com todos os campos e acrescente `"ver
 
 Exemplo de filtro: `/registros/oficinas?q=logica&estado=ATIVO&offset=0&limite=20`. O parâmetro `oficina={id}` lista as fichas daquela oficina, inclusive equipamentos e parceiras que a incluem: `/registros/kits?oficina=7f3c...`. A pesquisa ignora maiúsculas e minúsculas, mas preserva a distinção entre caracteres acentuados. `limite` deve ser de 1 a 100; o cliente deve percorrer as páginas quando houver mais registros.
 
-- 400: campos, formato, oficina inexistente, limite acima da capacidade ou paginação inválida.
+- 400: campos, formato, oficina inexistente, limite acima da capacidade, link da reunião ausente ou sem `https://`, ou paginação inválida.
 - 404: módulo, registro ou ação inexistente.
 - 401: sem login (ou sessão encerrada); 403: perfil sem permissão, token CSRF ausente ou senha provisória ainda não trocada.
-- 409: tela somente de consulta, versão antiga, transição incompatível, vínculo novo com oficina arquivada, conflito de agenda, vagas esgotadas, avaliação antes da oficina ou de quem não participou, interesse já decidido ou repetido, e-mail de conta repetido.
+- 409: tela somente de consulta, versão antiga, transição incompatível, vínculo novo com oficina arquivada, conflito de agenda, vagas esgotadas, avaliação antes da oficina ou de quem não participou, inscrição repetida ou já cancelada, participante de inscrição arquivado diretamente, e-mail de conta repetido.
 
 Os erros de negócio retornam uma propriedade `mensagem`. Não existe exclusão definitiva pela API. As regras particulares estão em [requisitos.md](requisitos.md) e nos testes Cucumber.
 
