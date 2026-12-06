@@ -165,7 +165,12 @@ function checklist(o){
   has('kits')&&(()=>{const n=of('kits').length;return [n?'ok':'warn',n?'Kit de materiais preparado':'Sem kit de materiais','recursos'];})(),
   has('equipamentos')&&(()=>{const n=of('equipamentos').length;return ['info',n?`${n} ${n===1?'equipamento reservado':'equipamentos reservados'}`:'Nenhum equipamento reservado','recursos'];})(),
   has('acessibilidade')&&(()=>{const n=of('acessibilidade').length;return ['info',n?`${n} ${n===1?'recurso de acessibilidade':'recursos de acessibilidade'}`:'Sem recursos de acessibilidade','recursos'];})(),
-  has('tarefas')&&(()=>{const n=of('tarefas').filter(r=>r.dados.situacao!=='Concluída').length;return [n?'warn':'ok',n?`${n} ${n===1?'tarefa aberta':'tarefas abertas'}`:'Tarefas concluídas','execucao'];})(),
+  has('tarefas')&&(()=>{
+   const tarefas=of('tarefas');
+   if(!tarefas.length)return ['info','Nenhuma tarefa cadastrada','execucao'];
+   const abertas=tarefas.filter(r=>r.dados.situacao!=='Concluída').length;
+   return [abertas?'warn':'ok',abertas?`${abertas} ${abertas===1?'tarefa aberta':'tarefas abertas'}`:'Tarefas concluídas','execucao'];
+  })(),
   has('ocorrencias')&&(()=>{const n=of('ocorrencias').filter(r=>r.dados.situacao!=='Resolvida').length;return [n?'warn':'ok',n?`${n} ${n===1?'ocorrência aberta':'ocorrências abertas'}`:'Nenhuma ocorrência aberta','execucao'];})()
  ].filter(Boolean);
  return items.length?`<ul class="checklist">${items.map(([s,t,tab])=>`<li class="${s}"><button data-action="openoficina" data-id="${o.id}" data-tab="${tab}">${icon(s==='warn'?'alert':s==='ok'?'check':'eye')}<span>${esc(t)}</span>${icon('chevr')}</button></li>`).join('')}</ul>`:'';
