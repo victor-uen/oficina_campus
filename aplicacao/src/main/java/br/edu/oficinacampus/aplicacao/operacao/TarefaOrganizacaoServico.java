@@ -4,7 +4,7 @@ import br.edu.oficinacampus.dominio.operacao.*;
 import br.edu.oficinacampus.aplicacao.compartilhada.*;
 import br.edu.oficinacampus.dominio.compartilhado.PoliticaCiclo;
 import br.edu.oficinacampus.dominio.cadastros.OficinaRepositorio;
-import br.edu.oficinacampus.aplicacao.cadastros.ServicoVinculadoOficina;
+import br.edu.oficinacampus.aplicacao.compartilhada.ServicoVinculadoOficina;
 import java.util.List;
 import java.util.Objects;
 

@@ -2,7 +2,7 @@ package br.edu.oficinacampus.aplicacao.relacionamento;
 
 import br.edu.oficinacampus.dominio.relacionamento.*;
 import br.edu.oficinacampus.aplicacao.compartilhada.*;
-import br.edu.oficinacampus.aplicacao.cadastros.ServicoVinculadoOficina;
+import br.edu.oficinacampus.aplicacao.compartilhada.ServicoVinculadoOficina;
 import br.edu.oficinacampus.dominio.cadastros.OficinaRepositorio;
 import br.edu.oficinacampus.dominio.compartilhado.*;
 import java.time.Clock;
