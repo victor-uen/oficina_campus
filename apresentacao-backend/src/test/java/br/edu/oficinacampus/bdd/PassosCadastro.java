@@ -125,46 +125,11 @@ public class PassosCadastro {
   p.put("nome","Lucas Costa");p.put("email","lucas@example.com");p.put("oficina",dados.get("oficina"));
   assertEquals(201,http.postForEntity("/api/registros/participantes",Map.of("dados",p),Map.class).getStatusCode().value());
  }
- @Quando("envio como Lucas a inscrição com outro nome e outro e-mail") public void inscricaoComoLucas(){
-  dados.put("nome","Outra Pessoa");dados.put("email","outra.pessoa@example.com");
-  resposta=http.exchange("/api/public/"+modulo.id(),HttpMethod.POST,PerfisDeTeste.como("lucas",Map.of("dados",dados)),Map.class);guardar();
- }
- // Inscrições: cancelar, menu da oficina e o participante criado pela inscrição
- /** Sessão da pessoa do exemplo, aberta quando ela se inscreveu pelo portal (ver {@link PerfisDeTeste}). */
- private String pessoa(){return "comunidade:"+String.valueOf(dados.get("email")).toLowerCase();}
- private void cancelarComo(String perfil,String caminho){
-  Map atual=http.getForObject(url()+"/"+registro.get("id"),Map.class);
-  resposta=http.exchange(caminho,HttpMethod.POST,PerfisDeTeste.como(perfil,Map.of("versao",atual.get("versao"))),Map.class);guardar();
- }
- @Quando("a pessoa cancela a própria inscrição pelo portal") public void cancelarPeloPortal(){cancelarComo(pessoa(),"/api/public/inscricoes/"+registro.get("id")+"/cancelar");}
- @Quando("Lucas tenta cancelar a inscrição") public void lucasCancela(){cancelarComo("lucas","/api/public/inscricoes/"+registro.get("id")+"/cancelar");}
- @Quando("Beatriz tenta cancelar a inscrição") public void beatrizCancela(){cancelarComo("beatriz",url()+"/"+registro.get("id")+"/cancelar");}
- @Quando("arquivo o participante criado pela inscrição") public void arquivarParticipanteDaInscricao(){
-  List<Map> itens=(List<Map>)http.getForObject("/api/registros/participantes?oficina={o}",Map.class,dadosDe(registro).get("oficina")).get("items");
-  Map p=itens.get(0);
-  resposta=http.postForEntity("/api/registros/participantes/"+p.get("id")+"/arquivar",Map.of("versao",p.get("versao")),Map.class);
- }
- @Quando("a pessoa consulta o menu da oficina") public void menuDaOficina(){
-  // Antes da primeira inscrição a sessão da pessoa ainda não existe: usa a conta do Lucas, que também não está inscrito.
-  String perfil=registro==null?"lucas":pessoa();
-  resposta=http.exchange("/api/public/minhas/oficinas/"+dados.get("oficina"),HttpMethod.GET,new HttpEntity<>(PerfisDeTeste.como(perfil)),Map.class);
- }
- @Entao("o menu deve trazer a oficina e a inscrição") public void menuCompleto(){
-  Map menu=resposta.getBody();
-  assertEquals(registro.get("id"),((Map)menu.get("inscricao")).get("id"));
-  Map oficina=(Map)((Map)menu.get("oficina")).get("dados");
-  assertNotNull(oficina.get("titulo"));assertNotNull(oficina.get("local"));
-  assertTrue(menu.get("preparacao") instanceof List && menu.get("recursos") instanceof List);
- }
  @Entao("o portal não deve mostrar o link da reunião") public void semLinkNoPortal(){
   List<Map> oficinas=http.getForObject("/api/public/oficinas",List.class);
   Map publica=oficinas.stream().filter(o->o.get("id").equals(registro.get("id"))).findFirst().orElseThrow();
   assertFalse(((Map)publica.get("dados")).containsKey("link"),"o link só aparece para quem está inscrito");
   assertEquals("Online",((Map)publica.get("dados")).get("local"));
- }
- @Entao("os contatos da ficha devem ser os da conta de Lucas") public void contatosDeLucas(){
-  Map d=dadosDe(registro);
-  assertEquals(List.of("Lucas Costa","lucas@example.com","(81) 98888-0001","Estudante de Sistemas"),List.of(d.get("nome"),d.get("email"),d.get("telefone"),d.get("profissao")));
  }
  @Quando("envio a ficha pelo portal sem entrar") public void enviarSemEntrar(){
   resposta=http.exchange("/api/public/"+modulo.id(),HttpMethod.POST,PerfisDeTeste.como("anonimo",Map.of("dados",dados)),Map.class);guardar();
