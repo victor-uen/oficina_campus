@@ -27,6 +27,8 @@ não importam Spring nem JPA.
 
 ## DDD
 
+A especificação completa, nível a nível, está em [ddd.md](ddd.md). Resumo:
+
 - Preliminar: problema, personas e vocabulário em [dominio.md](dominio.md).
 - Estratégico: seis contextos no [modelo CML](../oficina-campus.cml); Cadastros fornece a oficina aos demais e Acesso fornece a identidade da conta a Relacionamento e Operação (*Open Host Service* / *Conformist*).
 - Tático: agregados, valores e interfaces de repositório em `dominio-*`.
@@ -128,14 +130,20 @@ As inscrições também chegam só pelo portal: a organização consulta e pode 
 
 ## Padrões
 
+O projeto adota os seis padrões do enunciado. A explicação de cada um, com os papéis
+e os testes, está em [padroes.md](padroes.md).
+
 | Padrão | Classe | Uso |
 |---|---|---|
 | Strategy | `PoliticaCiclo` | Define edição e mudanças de estado conforme o contexto |
-| Template Method (gancho) | `ServicoCadastro.conferir` e `conferirTransicao` | Permite conferir vínculos, agenda e vagas sem mudar o fluxo comum |
-| Inversão de dependência | `RegraOficina` | Recursos e Relacionamento acrescentam regras à agenda da oficina |
-| Template Method | `MutacaoCadastro` | Organiza consulta, conferência da versão, alteração e gravação |
+| Template Method | `ServicoCadastro`, `MutacaoCadastro` e `RepositorioJpa` | Fluxo fixo; cada contexto implementa só os ganchos (vínculos, agenda e vagas) |
 | Decorator | `RepositorioObservavel` | Acrescenta notificações após a gravação |
-| Observer | `Eventos` e `Historico` | Distribui alterações aos observadores |
+| Observer | `Eventos`, `ObservadorAlteracao` e `Historico` | Distribui alterações aos observadores |
+| Iterator | `Historico.Percurso` | Percorre o histórico sem expor a estrutura interna |
+| Proxy | `RepositorioEmCache` | Guarda as oficinas em memória e só lê o banco depois de uma gravação |
+
+Além deles, `RegraOficina` aplica a inversão de dependência: Recursos e Relacionamento
+acrescentam regras à agenda da oficina sem que Cadastros dependa deles.
 
 O histórico mantém até cem eventos da execução em memória. As fichas ficam no H2
 em arquivo; cada conceito possui sua entidade JPA. A versão do registro é conferida

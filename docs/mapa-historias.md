@@ -1,6 +1,6 @@
 # Mapa de histórias do usuário
 
-A versão visual interativa apresentada em 03/11 continua em `prototipo.html#mapa` (registro daquela versão; as histórias atualizadas estão neste arquivo).
+O mapa em formato de planilha (atividades nas colunas, fatias de entrega nas linhas) está em [mapa-historias.xlsx](mapa-historias.xlsx), com as abas Mapa de histórias, Histórias (uma por linha, com integrante e cenário BDD), Complexidade e Dependências. A versão visual apresentada em 03/11 continua em `prototipo.html#mapa`, como registro daquela versão.
 
 Persona principal: Marina, administradora. Beatriz (professora, apoio) e Lucas (aluno, comunidade) são personas secundárias hipotéticas, cada uma com seu perfil de telas.
 

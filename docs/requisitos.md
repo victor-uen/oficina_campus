@@ -2,12 +2,44 @@
 
 Cada integrante fica responsável por quatro funcionalidades; o calendário faz parte
 da parte de Cadastros, e Artur também cuida do login e das contas de acesso. A
-classificação de complexidade é a proposta do grupo e depende da avaliação do
-professor. Todas as funcionalidades permitem consulta. As fichas da organização
+classificação de complexidade está na tabela abaixo. Todas as funcionalidades permitem consulta. As fichas da organização
 também permitem cadastro, alteração, arquivamento e restauração; sugestões e
 atendimentos são enviados por Lucas no portal, com a conta da comunidade, e a
 organização responde, arquiva e restaura. As inscrições também são feitas por
 Lucas no portal; a organização consulta e pode cancelar.
+
+## Complexidade por integrante
+
+O enunciado pede, de cada integrante, 2 funcionalidades de alta complexidade, ou
+1 de média e 2 de baixa, ou 4 de baixa. A mesma tabela está na aba Complexidade
+de [mapa-historias.xlsx](mapa-historias.xlsx).
+
+| Integrante | Funcionalidade | Complexidade | Justificativa |
+|---|---|---|---|
+| Artur Antunes | Oficinas | Alta | Conflito de espaço, instrutor e equipamento; capacidade do espaço; link obrigatório nas online e híbridas; regras de outros contextos (`RegraOficina`) |
+| Artur Antunes | Contas de acesso e login | Alta | Spring Security com três papéis, senha provisória, troca no primeiro acesso e desativação |
+| Artur Antunes | Instrutores | Baixa | Cadastro com validações |
+| Artur Antunes | Espaços | Baixa | Cadastro com capacidade, que limita as oficinas |
+| Artur Antunes | Calendário | Somente consulta | Não entra na contagem |
+| Luca | Equipamentos | Média | Reserva para várias oficinas sem sobreposição de horário |
+| Luca | Instituições parceiras | Baixa | Cadastro ligado a várias oficinas |
+| Luca | Kits de materiais | Baixa | Lista de componentes |
+| Luca | Acessibilidade | Baixa | Cadastro com categoria e orientação |
+| Ricardo | Inscrições | Alta | Vaga garantida com controle de concorrência, cancelamento, nova inscrição e menu da oficina |
+| Ricardo | Avaliações | Alta | Só quem participou, depois da oficina e uma vez por conta |
+| Ricardo | Participantes | Média | Limite de vagas ao incluir e ao restaurar |
+| Ricardo | Atendimentos | Baixa | Resposta da organização com situação |
+| Victor | Materiais de apoio | Baixa | Publicar e ocultar; endereço validado |
+| Victor | Guias de preparação | Baixa | Publicar e ocultar |
+| Victor | Leituras complementares | Baixa | Publicar e ocultar; ordem sugerida |
+| Victor | Comunicados | Baixa | Publicar e ocultar no mural |
+| João Cláudio | Sugestões | Média | Enviada pelo portal; resposta com situação |
+| João Cláudio | Tarefas | Baixa | Situação manual; editável depois de arquivada |
+| João Cláudio | Ocorrências | Baixa | Situação manual; editável depois de arquivada |
+| João Cláudio | Perguntas frequentes | Baixa | Publicar e ocultar |
+
+Resultado: Artur e Ricardo têm 2 altas; Luca e João Cláudio têm 1 média e 3 baixas;
+Victor tem 4 baixas.
 
 Textos são normalizados retirando espaços nas extremidades. Campos opcionais
 podem ficar vazios; números opcionais podem ser nulos. Nomes e títulos não

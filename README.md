@@ -1,5 +1,7 @@
 # Oficina Campus
 
+[![Validar projeto](https://github.com/victor-uen/oficina_campus/actions/workflows/ci.yml/badge.svg)](https://github.com/victor-uen/oficina_campus/actions/workflows/ci.yml)
+
 Trabalho das disciplinas de Requisitos de Software e Fundamentos de Computação
 Concorrente, Paralela e Distribuída (FCCPD). O sistema apoia a organização de
 oficinas acadêmicas: agenda sem conflitos, controle de vagas, inscrições,
@@ -76,17 +78,32 @@ fica em [oficina-campus.cml](oficina-campus.cml).
 | Material | Conteúdo |
 |---|---|
 | [Domínio](docs/dominio.md) | Problema, personas, vocabulário e organização das telas |
-| [Requisitos](docs/requisitos.md) | Histórias, campos e regras das vinte funcionalidades, do calendário e do login |
-| [Mapa de histórias](docs/mapa-historias.md) | Atividades, incrementos e dependências |
-| [Arquitetura](docs/arquitetura.md) | Módulos, DDD, regras entre contextos e padrões utilizados |
+| [Requisitos](docs/requisitos.md) | Histórias, campos e regras das vinte funcionalidades, do calendário e do login, e a complexidade por integrante |
+| [Mapa de histórias (planilha)](docs/mapa-historias.xlsx) | Atividades nas colunas e fatias de entrega nas linhas; também em [texto](docs/mapa-historias.md) |
+| [DDD](docs/ddd.md) | Os quatro níveis: preliminar, estratégico, tático e operacional |
+| [Telas da versão atual](docs/prototipos/README.md) | Capturas da aplicação para cada persona |
+| [Arquitetura](docs/arquitetura.md) | Módulos e regras entre contextos |
+| [Padrões de projeto](docs/padroes.md) | Os seis padrões adotados, com classes, papéis e testes |
 | [API](docs/api.md) | Rotas e exemplos de requisições |
 | [FCCPD](docs/fccpd.md) | Concorrência e relação com a primeira entrega |
 | [Desenvolvimento e apoio de IA](docs/interacoes/desenvolvimento.md) | Relato do processo e das ferramentas utilizadas |
 
 ## Testes
 
-`mvn verify` executa os testes Java e os cenários Cucumber. Para os testes de
-interface, instale Node 22+ e execute:
+`mvn verify` executa todos os testes Java:
+
+| Testes | Onde |
+|---|---|
+| Domínio: um teste por agregado (`OficinaTest`, `InscricaoTest`...) | `dominio-*/src/test/java` |
+| Padrões de projeto e casos de uso | `aplicacao/src/test/java` |
+| Cenários BDD automatizados com Cucumber, um arquivo `.feature` por funcionalidade | `apresentacao-backend/src/test/resources/features`, executados por `RunCucumberTest` |
+| API e concorrência | `ContratoHttpTest` e `ConcorrenciaHttpTest` |
+
+O relatório dos cenários fica em `apresentacao-backend/target/cucumber.html`. No
+GitHub, cada execução do CI mostra o resumo dos testes e guarda esse relatório no
+artefato `relatorio-cucumber`.
+
+Para os testes de interface, instale Node 22+ e execute:
 
 ```sh
 npm ci

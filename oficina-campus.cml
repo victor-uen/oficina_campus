@@ -1,10 +1,32 @@
+// Nível estratégico: o domínio, os subdomínios classificados (principal, suporte, genérico)
+// e os contextos delimitados que implementam cada um. Explicação em docs/ddd.md.
 Domain OficinaCampus {
-  Subdomain Cadastros
-  Subdomain Recursos
-  Subdomain Relacionamento
-  Subdomain Conteudo
-  Subdomain Operacao
-  Subdomain Acesso
+  domainVisionStatement = "Ajudar a instituição a planejar oficinas acadêmicas sem conflito de agenda, controlar as vagas e as inscrições e preparar cada oficina com seus recursos e conteúdos."
+
+  Subdomain Cadastros {
+    type = CORE_DOMAIN
+    domainVisionStatement = "Programação das oficinas: data, espaço, instrutores e limite de participantes, sem conflito de agenda."
+  }
+  Subdomain Relacionamento {
+    type = CORE_DOMAIN
+    domainVisionStatement = "Pessoas de cada oficina: inscrições com vaga garantida, participantes, avaliações e atendimento à comunidade."
+  }
+  Subdomain Recursos {
+    type = SUPPORTING_DOMAIN
+    domainVisionStatement = "Equipamentos reservados sem conflito, kits, acessibilidade e instituições parceiras de cada oficina."
+  }
+  Subdomain Conteudo {
+    type = SUPPORTING_DOMAIN
+    domainVisionStatement = "Preparação publicada no portal: materiais, guias, leituras e comunicados."
+  }
+  Subdomain Operacao {
+    type = SUPPORTING_DOMAIN
+    domainVisionStatement = "Execução da oficina e escuta da comunidade: tarefas, ocorrências, perguntas frequentes e sugestões."
+  }
+  Subdomain Acesso {
+    type = GENERIC_SUBDOMAIN
+    domainVisionStatement = "Contas, papéis e login. Problema comum a qualquer sistema, resolvido com Spring Security."
+  }
 }
 
 ContextMap {
@@ -28,7 +50,11 @@ ContextMap {
 }
 
 // Contexto Cadastros: metadados de Controle achatados para leitura conceitual.
-BoundedContext Cadastros {
+BoundedContext Cadastros implements Cadastros {
+  type = FEATURE
+  domainVisionStatement = "Mantém instrutores, espaços e oficinas e garante que a agenda não tenha conflito de espaço nem de instrutor."
+  implementationTechnology = "Java 17, Spring Boot e JPA"
+  responsibilities = "Instrutores", "Espaços", "Oficinas", "Agenda sem conflitos"
   Aggregate Instrutor {
     Entity Instrutor {
       aggregateRoot
@@ -94,7 +120,11 @@ BoundedContext Cadastros {
 }
 
 // Contexto Recursos: metadados de Controle achatados para leitura conceitual.
-BoundedContext Recursos {
+BoundedContext Recursos implements Recursos {
+  type = FEATURE
+  domainVisionStatement = "Reserva equipamentos sem conflito de horário e reúne kits, acessibilidade e parceiras de cada oficina."
+  implementationTechnology = "Java 17, Spring Boot e JPA"
+  responsibilities = "Equipamentos", "Instituições parceiras", "Kits de materiais", "Recursos de acessibilidade"
   Aggregate FichaEquipamento {
     Entity FichaEquipamento {
       aggregateRoot
@@ -174,7 +204,11 @@ BoundedContext Recursos {
 }
 
 // Contexto Relacionamento: metadados de Controle achatados para leitura conceitual.
-BoundedContext Relacionamento {
+BoundedContext Relacionamento implements Relacionamento {
+  type = FEATURE
+  domainVisionStatement = "Controla as vagas: inscrições pelo portal, participantes, avaliações de quem participou e atendimentos."
+  implementationTechnology = "Java 17, Spring Boot e JPA"
+  responsibilities = "Inscrições", "Participantes e vagas", "Avaliações", "Atendimentos"
   Aggregate FichaParticipante {
     Entity FichaParticipante {
       aggregateRoot
@@ -264,7 +298,11 @@ BoundedContext Relacionamento {
 }
 
 // Contexto Conteudo: metadados de Controle achatados para leitura conceitual.
-BoundedContext Conteudo {
+BoundedContext Conteudo implements Conteudo {
+  type = FEATURE
+  domainVisionStatement = "Prepara os participantes com conteúdos que a organização publica no portal."
+  implementationTechnology = "Java 17, Spring Boot e JPA"
+  responsibilities = "Materiais de apoio", "Guias de preparação", "Leituras complementares", "Comunicados"
   Aggregate MaterialApoio {
     Entity MaterialApoio {
       aggregateRoot
@@ -346,7 +384,11 @@ BoundedContext Conteudo {
 }
 
 // Contexto Operacao: metadados de Controle achatados para leitura conceitual.
-BoundedContext Operacao {
+BoundedContext Operacao implements Operacao {
+  type = FEATURE
+  domainVisionStatement = "Acompanha a execução da oficina e ouve a comunidade."
+  implementationTechnology = "Java 17, Spring Boot e JPA"
+  responsibilities = "Tarefas", "Ocorrências", "Perguntas frequentes", "Sugestões de oficina"
   Aggregate TarefaOrganizacao {
     Entity TarefaOrganizacao {
       aggregateRoot
@@ -430,7 +472,11 @@ BoundedContext Operacao {
 }
 
 // Contexto Acesso: contas e papéis. O login (Spring Security) fica na apresentação; a senha só existe codificada.
-BoundedContext Acesso {
+BoundedContext Acesso implements Acesso {
+  type = FEATURE
+  domainVisionStatement = "Guarda as contas e os papéis (Organização, Apoio e Comunidade) usados no login."
+  implementationTechnology = "Java 17, Spring Boot e JPA"
+  responsibilities = "Contas de acesso", "Papéis", "Senha codificada"
   Aggregate Usuario {
     Entity Usuario {
       aggregateRoot

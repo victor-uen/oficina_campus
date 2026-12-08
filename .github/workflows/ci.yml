@@ -21,6 +21,15 @@ jobs:
           cache: npm
       - run: python3 scripts/verificar_estrutura.py
       - run: mvn --batch-mode verify
+      - name: Resumo dos testes
+        if: always()
+        run: python3 scripts/resumo_testes.py >> "$GITHUB_STEP_SUMMARY"
+      - name: Relatório dos cenários BDD (Cucumber)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: relatorio-cucumber
+          path: apresentacao-backend/target/cucumber.html
       - run: npm ci
       - run: npm test
       - run: npx playwright install --with-deps chromium
