@@ -28,7 +28,7 @@ class CasosDeUsoTest {
     }
     @Test void templateProtegeVersaoEEstadoEDecoratorNotificaAposSalvar() {
         var memoria = new Memoria(); var eventos = new Eventos(); var historico = new Historico();
-        var contador = new AtomicInteger(); eventos.observar(historico::registrar); eventos.observar(e -> contador.incrementAndGet());
+        var contador = new AtomicInteger(); eventos.observar(historico); eventos.observar(e -> contador.incrementAndGet());
         var servico = new ServicoTeste(memoria, eventos);
         var criado = servico.criar(c -> new FichaTeste(c, "Título"));
         assertEquals(1, contador.get());
@@ -44,7 +44,7 @@ class CasosDeUsoTest {
     }
     @Test void decoratorNaoPublicaFalhaDaPersistencia() {
         var memoria = new Memoria(); memoria.falhar = true;
-        var eventos = new Eventos(); var historico = new Historico(); eventos.observar(historico::registrar);
+        var eventos = new Eventos(); var historico = new Historico(); eventos.observar(historico);
         var servico = new ServicoTeste(memoria, eventos);
         assertThrows(IllegalStateException.class, () -> servico.criar(c -> new FichaTeste(c, "Título")));
         assertTrue(historico.listar().isEmpty()); assertTrue(memoria.dados.isEmpty());

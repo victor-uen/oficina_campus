@@ -5,7 +5,18 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Function;
 
-/** Coordenação comum de casos de uso sobre agregados tipados. */
+/**
+ * Base de todos os serviços de aplicação: criar, consultar, editar, mudar o estado e pesquisar fichas.
+ * Reúne quatro padrões:
+ * <ul>
+ * <li><b>Template Method</b>: {@link #criar}, {@link #editar} e {@link #transitar} são fluxos fixos que
+ *     chamam os ganchos {@link #conferir} e {@link #conferirTransicao}; cada serviço sobrescreve só os
+ *     ganchos (agenda da oficina, vagas, vínculos). As alterações usam {@link MutacaoCadastro}.</li>
+ * <li><b>Strategy</b>: é o contexto de {@link PoliticaCiclo}, recebida no construtor.</li>
+ * <li><b>Decorator</b>: o repositório recebido é envolvido por {@link RepositorioObservavel}.</li>
+ * <li><b>Observer</b>: as alterações gravadas chegam aos observadores de {@link Eventos}.</li>
+ * </ul>
+ */
 public abstract class ServicoCadastro<T extends Cadastro<T>> {
     private final Repositorio<T> repositorio;
     private final PoliticaCiclo ciclo;
@@ -55,9 +66,9 @@ public abstract class ServicoCadastro<T extends Cadastro<T>> {
             .filter(t -> valoresPesquisa(t).stream().anyMatch(v -> v.toLowerCase(Locale.ROOT).contains(consulta))).toList();
         return new Pagina<>(filtrados.stream().skip(offset).limit(limite).toList(), filtrados.size(), offset, limite);
     }
-    /** Ponto de extensão para regras que dependem de outros agregados; {@code anterior} é nulo na criação. */
+    /** Template Method, gancho: regras que dependem de outros agregados; {@code anterior} é nulo na criação. */
     protected void conferir(T novo, T anterior) { }
-    /** Ponto de extensão para regras ao mudar de estado (por exemplo, ao restaurar uma ficha arquivada). */
+    /** Template Method, gancho: regras ao mudar de estado (por exemplo, ao restaurar uma ficha arquivada). */
     protected void conferirTransicao(T novo, T anterior) { }
     /** Salva uma nova versão produzida pelo próprio serviço, conferindo a versão informada. */
     protected T alterar(String id, Long versao, java.util.function.UnaryOperator<T> mudanca) {

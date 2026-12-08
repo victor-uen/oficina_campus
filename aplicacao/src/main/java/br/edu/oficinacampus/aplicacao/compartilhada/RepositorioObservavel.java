@@ -4,7 +4,13 @@ import br.edu.oficinacampus.dominio.compartilhado.*;
 import java.util.List;
 import java.util.Optional;
 
-/** Decorator: notifica depois do retorno do adaptador transacional. */
+/**
+ * Padrão Decorator: <b>decorador concreto</b> de {@link Repositorio}.
+ * Envolve o repositório real (o adaptador JPA), tem a mesma interface e acrescenta um
+ * comportamento: depois que a gravação dá certo, publica a alteração em {@link Eventos}.
+ * Se a gravação falha, nada é publicado. Os serviços continuam vendo um {@code Repositorio}
+ * comum; quem aplica a decoração é {@link ServicoCadastro}.
+ */
 public final class RepositorioObservavel<T extends Cadastro<T>> implements Repositorio<T> {
     private final Repositorio<T> destino;
     private final Eventos eventos;

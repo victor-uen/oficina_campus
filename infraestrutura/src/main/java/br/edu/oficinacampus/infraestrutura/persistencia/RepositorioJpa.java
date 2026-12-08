@@ -7,7 +7,11 @@ import java.util.List;
 import java.util.Optional;
 import java.util.function.Supplier;
 
-/** Algoritmo ORM compartilhado; cada adaptador faz seu mapeamento explícito. */
+/**
+ * Adaptador JPA comum (mapeamento objeto-relacional). Também segue o padrão Template Method:
+ * buscar, listar e salvar são fixos, e cada adaptador concreto implementa só os passos
+ * {@link #dominio} (linha da tabela para o agregado) e {@link #preencher} (agregado para a linha).
+ */
 public abstract class RepositorioJpa<T extends Cadastro<T>, J extends FichaJpa> implements Repositorio<T> {
     @PersistenceContext private EntityManager em;
     private final Class<J> tipo;
